@@ -1,0 +1,53 @@
+{
+  "packages": {
+    "js-dos": {
+      "version": "8.5.4",
+      "integrity": "sha512-NpYDvulMUxiRf61g43hs9IVCYumIhEIES6+WDbwoAzxkz46/HpBdhh6Aj+NN/mJI4ugx8hc5tqCOTrRGOxQfsA==",
+      "source": "https://www.npmjs.com/package/js-dos/v/8.5.4"
+    },
+    "emulators": {
+      "version": "8.5.3",
+      "integrity": "sha512-vaC1q+J6nYD9LIo357fUj6hmNrC6jqzPLFu8M1F8YH46qUZcXxU2KXQO7XdQJ0dQSWi2GHHeZnIMV4NB7IkpuA==",
+      "source": "https://www.npmjs.com/package/emulators/v/8.5.3"
+    }
+  },
+  "sha256": {
+    "emulators/emulators.js": "52598b412977a892fa81c5613c653ed233e06732972c02897d8eac115b941075",
+    "emulators/emulators.js.map": "fc7b1af91c9d4af2f9a75c51bd74469b21d673c1667666c181cbca0e48efe1e8",
+    "emulators/sockdrive.js.map": "cc933d4786a59efed3b10bbfe87ce67bbf0148d3b452887c5a44f95d24d2525a",
+    "emulators/types/build.d.ts": "90340354d6158ff217a80f15cd632d3d85769193da896c8724b1bac936c8faf2",
+    "emulators/types/dos/bundle/dos-bundle.d.ts": "8d7ca32fd29babac8523a986cbefc7f019665cf938a193d136adb4c33b4d1b65",
+    "emulators/types/dos/dosbox/ts/audio-worklet.d.ts": "a16b1da07d4acd6596cfa817beeae06eff8f3f9c6dc2beaa79318403cc67f2ea",
+    "emulators/types/dos/dosbox/ts/direct.d.ts": "b783a8aef548fe8ca574c812d7ebe40483396ca5e16a8a8c5cc406120f0a1184",
+    "emulators/types/dos/dosbox/ts/worker.d.ts": "488a2c909ab9e68bd0fad9db320a3f0ae08f32a110056863625b025e8628f8e4",
+    "emulators/types/emulators.d.ts": "e0dd5db29d1bbe1d4a92efad41a1115faa701cdafcaa987d5c76a9b4b05cbbb0",
+    "emulators/types/http.d.ts": "5293f264fb1581dfc992ce4a14688938ad607a00519d77bf24f4c734426ba45b",
+    "emulators/types/impl/ci-impl.d.ts": "50e0145c38ead5a2f55c5d7afd9435b8dbe1acf0610a1b5a061bfaaa68751b47",
+    "emulators/types/impl/emulators-impl.d.ts": "1b58418a06725f6fa54fac72d47997426bf5776ed228b1c8078c91a65a1907da",
+    "emulators/types/impl/modules.d.ts": "d9cc0e20e14263de5a463eb1c89f27dc7888c3706f1140a05a509bc00f0e0140",
+    "emulators/types/libzip/libzip.d.ts": "7acb8f01dedcc9ecdb17e28a65ad5e9b93790476a8724b0d36286c5a0bb14aff",
+    "emulators/types/protocol/messages-queue.d.ts": "5a6d6af86793222d92e63643615d3257f9e2b17b344ed405a4c168cef19ec2ae",
+    "emulators/types/protocol/mini-lz4.d.ts": "82ed0133c17ed56c946a84effaa83897b46df13bcf7699928c31a56712775bec",
+    "emulators/types/protocol/protocol.d.ts": "05860b47149f6270c88b97a86d8d5ad21a556b90b941866e94ae48da3b5a4035",
+    "emulators/types/sockdrive/sockdrive-store.d.ts": "5c6a28503719e8e23445ff3e0d25280c2b93994d1a20365eb9a939c1674472a6",
+    "emulators/types/sockdrive/sockdrive.d.ts": "6e14f83edbf94ad4d8a2a741b14dc4bcc880e9c1a2747c79b0f1525a3139022f",
+    "emulators/wdosbox-x-dbg.js": "d9430e55bceecfa7a94a1f0230f7a1626fe681aee9c43ba99d68fc0d5e176d42",
+    "emulators/wdosbox-x-dbg.wasm": "e08eb3602e1aace2b6ea2605bd8e9d8d495188fe64911616068d7a57fce4fb28",
+    "emulators/wdosbox-x-jspi.js": "8d44f76367bc2dd0222b37a51608b62c2c7958313ed27b2fb652f28bf90201cc",
+    "emulators/wdosbox-x-jspi.js.symbols": "6d56dfde8b6984a997c8c831e708a6425727988261178a9dc4b81a9247733944",
+    "emulators/wdosbox-x-jspi.wasm": "b5e20a038f0ca6f501680d29b9749794388d48e3ca3aa2e9c1d75de0ee37827e",
+    "emulators/wdosbox-x.js": "b2eb2a402e00201c5673fb95718777f0a783e40bffd65790ebf8ad79224ca478",
+    "emulators/wdosbox-x.js.symbols": "0b42624af9b9c295efd6fd17e03f474afc5bb9b02ea3cb38864b1b315179dbd6",
+    "emulators/wdosbox-x.wasm": "513db5dfd99b98c16435d5bd9396d2db72337044ee975038d948839f4d3301e0",
+    "emulators/wdosbox.js": "a0806cc99e0c66bc594e7efd78eb22d675af7ebb0a4de543697cbe5cd7440a2e",
+    "emulators/wdosbox.js.symbols": "9feba1593064980720542c992b0afd46934ffc2d8009042be51b16f283c4d9b7",
+    "emulators/wdosbox.wasm": "b33afba80de1a420c123086e5952d135de041f9e85d4444170e29d9249ec049c",
+    "emulators/wlibzip.js": "b8e55c2aa4c96e961c9965f289c0f40b5d44f02a557dcf980ddc29787b493842",
+    "emulators/wlibzip.js.symbols": "9d3c795a3d96e5371845be3af6953ffe5a1db370b6080922e31492cbca0b0433",
+    "emulators/wlibzip.wasm": "25064d970c42ca7ea0fdb8b058204d6e41cc8826a676219677772f5591e8337b",
+    "js-dos.css": "f993bf4a75912af05cf6d953815e6038adfdc57dd62c3cf9f69f7dd7f43ee2ac",
+    "js-dos.js": "418dd5851377aa336af3abede5d57d68599a820fca34a50d8763fe87b39c9670",
+    "js-dos.js.map": "a79f6ab812986bb2a1ebcdf72927aa2743b8f68faae7d679618693dbb301cca9",
+    "notices/emulators-LICENSE": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643"
+  }
+}
