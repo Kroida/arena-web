@@ -17,3 +17,10 @@ local-backups/
 
 # Bundle do jogo
 arena-bundle/
+
+# Backups exportados e arquivos locais
+*.cloudme-save
+*.arena-save
+*.zip
+__pycache__/
+.pytest_cache/

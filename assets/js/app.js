@@ -2,6 +2,7 @@
 "use strict";
 
 import { SAVE_KEY, readSave, writeSave, deleteSave, makeBackup, parseBackup, acquireSaveLock } from "./save-manager.js";
+import { checkBundle } from "./startup-checks.js";
 
 // Runtime local fixado na combinação validada durante a Fase 3.
 const PINNED_RUNTIME = new URL("./vendor/js-dos-8.5.4/", document.baseURI).href.replace(/\/$/, "");
@@ -33,7 +34,8 @@ async function loadRuntime() {
     return PINNED_RUNTIME;
   } catch (error) {
     stylesheet?.remove();
-    throw new Error(`Runtime local indisponível. Execute py scripts/setup_runtime.py. ${error.message}`);
+    console.error("[Arena Web] runtime indisponível:", error);
+    throw new Error("Não foi possível carregar o emulador. Recarregue a página; se o erro persistir, o runtime do site pode estar indisponível.", {cause: error});
   }
 }
 
@@ -471,8 +473,7 @@ async function init() {
       releaseLock = await acquireSaveLock();
       // Verifica a presença do bundle antes de iniciar o player.
       const bundle = new URL("./private-game/arena.jsdos", document.baseURI);
-      const response = await fetch(bundle, { method: "HEAD" });
-      if (!response.ok) throw new Error(`Bundle não encontrado (HTTP ${response.status}).`);
+      await checkBundle(bundle);
 
       player = window.Dos(container, {
         url: bundle.href,
@@ -505,11 +506,12 @@ async function init() {
         },
       });
       loadingTimer = setTimeout(() => {
-        if (!ci) status.textContent = "Inicialização ainda não concluída. Consulte F12 > Console e Network.";
+        if (!ci) status.textContent = "O jogo está demorando para iniciar. Aguarde o carregamento; se o player mostrar um erro, recarregue a página e tente novamente. Seus saves já gravados serão preservados.";
       }, 45000);
       if (ci) clearTimeout(loadingTimer);
       updateDiagnostics();
     } catch (error) {
+      clearTimeout(loadingTimer);
       status.textContent = `Erro: ${error.message}`;
       console.error(error);
 
@@ -564,7 +566,7 @@ async function init() {
     status.textContent = window.crossOriginIsolated
       ? "Pronto para iniciar TES: Arena."
       : "Pronto para iniciar (sem isolamento; confira o diagnóstico).";
-    if (!storageReady) status.textContent = "Inicialização bloqueada: armazenamento local indisponível.";
+    if (!storageReady) status.textContent = "Inicialização bloqueada: armazenamento local indisponível. Verifique as permissões do navegador e recarregue sem excluir os dados do site.";
   } catch (error) {
     status.textContent = `Erro na inicialização: ${error.message}`;
     console.error(error);

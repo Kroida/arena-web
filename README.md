@@ -2,7 +2,7 @@
 
 Aplicação web destinada ao acesso público para executar **The Elder Scrolls: Arena** no navegador, com controles personalizados e salvamentos locais. Sem login, sincronização ou armazenamento na nuvem.
 
-**Estado do projeto:** Fase 3 — persistência local implementada, aguardando teste de gameplay e recuperação entre sessões. Primeira versão jogável confirmada pelo usuário na Fase 2; publicação ainda pendente.
+**Estado do projeto:** Fase 4 — preparação para distribuição. Persistência local manual, recuperação e backups validados pelo usuário na Fase 3. Publicação ainda pendente.
 
 ## Tecnologias
 
@@ -19,7 +19,7 @@ Sem backend próprio, banco de dados servidor, npm ou compilação local do emul
 
 ## Executar localmente
 
-Requisitos: Python 3, navegador com suporte a WebAssembly e Service Worker, acesso à CDN do js-dos e uma cópia pessoal compatível do bundle em `private-game/arena.jsdos`.
+Requisitos: Python 3, navegador com suporte a WebAssembly e Service Worker, runtime local instalado em `vendor/js-dos-8.5.4/` e bundle limpo em `private-game/arena.jsdos`. Para preparar o runtime em desenvolvimento, execute `py scripts/setup_runtime.py` (requer Node.js/npm). O jogador não precisa instalar ferramentas.
 
 Na raiz do projeto, pelo PowerShell:
 
@@ -48,7 +48,7 @@ arena_web/
 ├── tests/
 ├── arena-bundle/           # preparação local do jogo; ignorada
 ├── private-game/
-│   └── arena.jsdos         # cópia pessoal; ignorada
+│   └── arena.jsdos         # bundle limpo; atualmente ignorado
 ├── coi-sw.js
 ├── index.html
 ├── .gitignore
@@ -84,11 +84,11 @@ Os atalhos F1, F2, F3, F4 e F8 permanecem mapeados aos códigos originais. F6 e 
 
 F6/F7 são atalhos de estado rápido do DOSBox-X, não substitutos garantidos do disquete para persistência entre sessões. O botão redundante “Salvar no navegador” não foi reintroduzido. O salvamento automático periódico está desativado até ser validado com o jogo real. **Proteger armazenamento** solicita retenção persistente ao navegador; não impede exclusão manual. Não limpe dados do site sem backup. Evite abrir várias sessões no mesmo perfil.
 
-A primeira execução ainda utiliza o bundle pessoal original, que contém saves de teste. A preparação de um bundle inicial limpo e autorizado será feita na Fase 4. Consulte [Fase 3](docs/FASE-3.md) para detalhes e testes.
+O bundle inicial foi limpo na Fase 4. Consulte [Fase 3](docs/FASE-3.md) para detalhes sobre persistência e backups.
 
 ## Publicação e privacidade
 
-O projeto é estático e foi pensado para GitHub Pages. O bundle pessoal e a pasta de preparação não devem ser publicados. A distribuição pública autorizada, a remoção de saves pessoais do bundle inicial e a revisão do histórico Git serão tratadas na Fase 4. O `.gitignore` protege novos arquivos não rastreados, mas não elimina conteúdo de commits anteriores: revise o histórico antes de publicar ou enviar alterações a um repositório remoto.
+O projeto é estático e foi pensado para GitHub Pages, mantendo um único repositório. Não publique antes de confirmar as permissões de redistribuição e tratar os dados pessoais encontrados no histórico Git. O bundle limpo está atualmente ignorado pelo Git; não inclua a pasta de preparação. O `.gitignore` não elimina conteúdo de commits anteriores. Execute `py scripts/validate_distribution.py` para validar os arquivos no próprio projeto. Consulte [Fase 4 — Etapa 6](docs/FASE-4-ETAPA-6.md).
 
 ## Roadmap
 
