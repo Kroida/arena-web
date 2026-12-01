@@ -176,7 +176,7 @@ async function init() {
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
-      link.download = `cloudme-${new Date().toISOString().replace(/[:.]/g, "-")}.cloudme-save`;
+      link.download = `arena_web-${new Date().toISOString().replace(/[:.]/g, "-")}.cloudme-save`;
       document.body.append(link);
       link.click();
       link.remove();
