@@ -1,24 +1,27 @@
 "use strict";
 
-// Aplica COOP/COEP aos recursos locais sem armazenar arquivos em cache.
-// O padrão é require-corp; recursos externos precisam permitir CORS/CORP.
-self.addEventListener("install", event => event.waitUntil(self.skipWaiting()));
+// Não força a ativação de uma atualização enquanto uma sessão antiga estiver aberta.
 self.addEventListener("activate", event => event.waitUntil(self.clients.claim()));
 self.addEventListener("fetch", event => {
   const request = event.request;
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return;
-  // Evita interferir em solicitações de cache incompatíveis com fetch().
+  const scope = self.registration.scope;
+  if (url.origin !== self.location.origin || !url.href.startsWith(scope)) return;
+  if (!["GET", "HEAD"].includes(request.method)) return;
   if (request.cache === "only-if-cached" && request.mode !== "same-origin") return;
+
   event.respondWith((async () => {
-    const response = await fetch(request);
-    if (response.type === "opaque" || response.type === "opaqueredirect" || response.status === 0) return response;
+    // Revalida a aplicação e o bundle; o runtime versionado usa cache HTTP normal.
+    const versioned = url.pathname.startsWith(new URL("vendor/js-dos-8.5.4/", scope).pathname);
+    const response = await fetch(request, versioned ? {} : { cache: "no-cache" });
+    if (["opaque", "opaqueredirect", "error"].includes(response.type) || response.status === 0) return response;
     const headers = new Headers(response.headers);
     headers.set("Cross-Origin-Opener-Policy", "same-origin");
     headers.set("Cross-Origin-Embedder-Policy", "require-corp");
-    // O fetch entrega o corpo descomprimido; não reaproveitar Content-Encoding.
+    // O fetch entrega o corpo descomprimido; não reaproveita esses cabeçalhos.
     headers.delete("Content-Encoding");
     headers.delete("Content-Length");
-    return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+    const body = request.method === "HEAD" || [204, 205, 304].includes(response.status) ? null : response.body;
+    return new Response(body, { status: response.status, statusText: response.statusText, headers });
   })());
 });

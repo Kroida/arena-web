@@ -1,8 +1,7 @@
 """Testes locais com Chromium/Playwright e player simulado, sem acessar a CDN."""
 import io
-import subprocess
-import sys
-import time
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from threading import Thread
 import unittest
 import zipfile
 from pathlib import Path
@@ -29,31 +28,51 @@ MOCK = '''window.Dos = (element, options) => {
 };'''
 
 
+class MockHandler(SimpleHTTPRequestHandler):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, directory=str(ROOT), **kwargs)
+
+    def do_GET(self):
+        path = self.path.split("?", 1)[0]
+        if path in ("/vendor/js-dos-8.5.4/js-dos.js", "/vendor/js-dos-8.5.4/js-dos.css"):
+            is_js = path.endswith(".js")
+            body = MOCK.encode() if is_js else b"/* mock */"
+            self.send_response(200)
+            self.send_header("Content-Type", "application/javascript" if is_js else "text/css")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
+        super().do_GET()
+
+
 class SavesTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.server = subprocess.Popen([sys.executable, '-m', 'http.server', '8765', '--bind', '127.0.0.1'], cwd=ROOT, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        cls.server = ThreadingHTTPServer(('127.0.0.1', 8765), MockHandler)
+        cls.thread = Thread(target=cls.server.serve_forever, daemon=True)
+        cls.thread.start()
         cls.playwright = sync_playwright().start()
         cls.browser = cls.playwright.chromium.launch(executable_path='/usr/bin/chromium' if Path('/usr/bin/chromium').exists() else None, args=['--no-sandbox'])
-        time.sleep(.3)
 
     @classmethod
     def tearDownClass(cls):
         cls.browser.close()
         cls.playwright.stop()
-        cls.server.terminate()
-        cls.server.wait()
+        cls.server.shutdown()
+        cls.server.server_close()
+        cls.thread.join()
 
     def context(self):
         context = self.browser.new_context(accept_downloads=True)
         self.addCleanup(context.close)
-        context.route('https://v8.js-dos.com/**', lambda r: r.fulfill(status=200, content_type='application/javascript' if r.request.url.endswith('.js') else 'text/css', body=MOCK if r.request.url.endswith('.js') else '', headers={'Access-Control-Allow-Origin': '*'}))
         return context
 
     def page(self, context=None):
         page = (context or self.context()).new_page()
         page.goto(URL)
         expect(page.locator('#start-arena')).to_be_enabled(timeout=20000)
+        self.assertTrue(page.evaluate('window.crossOriginIsolated'))
         return page
 
     def start(self, page):

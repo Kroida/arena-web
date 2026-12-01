@@ -3,10 +3,8 @@
 
 import { SAVE_KEY, readSave, writeSave, deleteSave, makeBackup, parseBackup, acquireSaveLock } from "./save-manager.js";
 
-// Runtime fixado para evitar mudanças silenciosas causadas por /latest/.
-// A distribuição oficial usa o padrão /8.xx/<versão>/.
-const PINNED_RUNTIME = "https://v8.js-dos.com/8.xx/8.5.3";
-const LATEST_RUNTIME = "https://v8.js-dos.com/latest";
+// Runtime local fixado na combinação validada durante a Fase 3.
+const PINNED_RUNTIME = new URL("./vendor/js-dos-8.5.4/", document.baseURI).href.replace(/\/$/, "");
 
 function loadAsset(tag, url) {
   return new Promise((resolve, reject) => {
@@ -27,47 +25,48 @@ function loadAsset(tag, url) {
 }
 
 async function loadRuntime() {
-  // Se a distribuição fixa estiver indisponível, usa a CDN oficial documentada.
-  const candidates = new URLSearchParams(location.search).get("runtime") === "latest"
-    ? [LATEST_RUNTIME] : [PINNED_RUNTIME, LATEST_RUNTIME];
-  let lastError;
-  for (const base of candidates) {
-    let stylesheet;
-    try {
-      stylesheet = await loadAsset("link", `${base}/js-dos.css`);
-      await loadAsset("script", `${base}/js-dos.js`);
-      if (typeof window.Dos !== "function") throw new Error("Dos() não encontrado.");
-      return base;
-    } catch (error) {
-      stylesheet?.remove();
-      lastError = error;
-      console.warn("[Cloudme] runtime indisponível:", base, error);
-    }
+  let stylesheet;
+  try {
+    stylesheet = await loadAsset("link", `${PINNED_RUNTIME}/js-dos.css`);
+    await loadAsset("script", `${PINNED_RUNTIME}/js-dos.js`);
+    if (typeof window.Dos !== "function") throw new Error("Dos() não encontrado.");
+    return PINNED_RUNTIME;
+  } catch (error) {
+    stylesheet?.remove();
+    throw new Error(`Runtime local indisponível. Execute py scripts/setup_runtime.py. ${error.message}`);
   }
-  throw lastError;
 }
 
 // Isolamento por Service Worker, com apenas uma recarga automática por tentativa.
 async function prepareIsolation() {
-  if (window.crossOriginIsolated) return false;
   if (!window.isSecureContext || !("serviceWorker" in navigator)) return false;
   const key = `cloudme-coi-reload:${location.pathname}`;
-  if (sessionStorage.getItem(key)) return false;
   try {
-    await navigator.serviceWorker.register("./coi-sw.js", { scope: "./" });
-    if (!navigator.serviceWorker.controller) {
+    // Registra também em páginas já isoladas para buscar atualizações do worker.
+    const registration = await navigator.serviceWorker.register("./coi-sw.js", {
+      scope: "./", updateViaCache: "none",
+    });
+    if (window.crossOriginIsolated) {
+      sessionStorage.removeItem(key);
+      return false;
+    }
+    if (sessionStorage.getItem(key)) return false;
+    const controlled = () => navigator.serviceWorker.controller?.scriptURL === registration.active?.scriptURL
+      && !!registration.active;
+    if (!controlled()) {
       await new Promise((resolve, reject) => {
         const timer = setTimeout(() => {
           navigator.serviceWorker.removeEventListener("controllerchange", onChange);
           reject(new Error("Service Worker não assumiu o controle."));
         }, 8000);
         function onChange() {
+          if (!controlled()) return;
           clearTimeout(timer);
           navigator.serviceWorker.removeEventListener("controllerchange", onChange);
           resolve();
         }
         navigator.serviceWorker.addEventListener("controllerchange", onChange);
-        if (navigator.serviceWorker.controller) onChange();
+        onChange();
       });
     }
     sessionStorage.setItem(key, "1");
