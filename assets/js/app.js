@@ -1,6 +1,8 @@
 
 "use strict";
 
+import { SAVE_KEY, readSave, writeSave, deleteSave, makeBackup, parseBackup, acquireSaveLock } from "./save-manager.js";
+
 // Runtime fixado para evitar mudanças silenciosas causadas por /latest/.
 // A distribuição oficial usa o padrão /8.xx/<versão>/.
 const PINNED_RUNTIME = "https://v8.js-dos.com/8.xx/8.5.3";
@@ -77,38 +79,6 @@ async function prepareIsolation() {
   }
 }
 
-// IndexedDB guarda somente os arquivos modificados, não o estado da CPU.
-const dbPromise = new Promise((resolve, reject) => {
-  const request = indexedDB.open("cloudme-heyming-saves", 1);
-  request.onupgradeneeded = () => request.result.createObjectStore("changes");
-  request.onsuccess = () => resolve(request.result);
-  request.onerror = () => reject(request.error);
-});
-// Evita rejeição não tratada se o armazenamento estiver bloqueado.
-dbPromise.catch(error => console.warn("[Cloudme] IndexedDB:", error));
-
-async function saveTransaction(mode, operation) {
-  const db = await dbPromise;
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction("changes", mode);
-    const request = operation(tx.objectStore("changes"));
-    tx.oncomplete = () => resolve(request.result);
-    tx.onerror = () => reject(tx.error);
-    tx.onabort = () => reject(tx.error ?? new Error("Transação interrompida."));
-  });
-}
-async function readSave(key) {
-  const data = await saveTransaction("readonly", store => store.get(key));
-  return data == null ? null : new Uint8Array(data);
-}
-async function writeSave(key, data) {
-  await saveTransaction("readwrite", store => store.put(new Uint8Array(data), key));
-}
-async function deleteSave(key) {
-  await saveTransaction("readwrite", store => store.delete(key));
-}
-
-
 async function init() {
   const status = document.querySelector("#app-status");
   const container = document.querySelector("#dos");
@@ -117,6 +87,17 @@ async function init() {
   const capture = document.querySelector("#capture");
   const fullscreenButton = document.querySelector("#fullscreen-arena");
   const diagnostics = document.querySelector("#diagnostics");
+  const saveStatus = document.querySelector("#save-status");
+  const exportButton = document.querySelector("#export-save");
+  const importButton = document.querySelector("#import-save");
+  const importFile = document.querySelector("#backup-file");
+  const storageButton = document.querySelector("#persist-storage");
+  let storageReady = false;
+  let runtimeReady = false;
+  let started = false;
+  let busy = false;
+  let hasSave = false;
+  let releaseLock = null;
   let player = null;
   let runtimeBase = null;
   let loadingTimer = null;
@@ -124,6 +105,127 @@ async function init() {
   if (!status || !container || !startButton) {
     throw new Error("Elementos da aplicação não encontrados.");
   }
+
+  function updateSaveControls() {
+    startButton.disabled = !runtimeReady || !storageReady || started || busy;
+    exportButton.disabled = !storageReady || !hasSave || busy;
+    importButton.disabled = !storageReady || started || busy;
+    storageButton.disabled = !storageReady || busy || !navigator.storage?.persist;
+  }
+
+  function reportSave(message, error = false) {
+    saveStatus.textContent = message;
+    saveStatus.dataset.error = String(error);
+  }
+
+  async function refreshSaveStatus() {
+    hasSave = (await readSave()) !== null;
+    storageReady = true;
+    reportSave(hasSave ? "Save local disponível. Será restaurado ao iniciar." : "Nenhum save local adicional. Salve no jogo e clique no disquete.");
+    updateSaveControls();
+  }
+
+  // O player chama estes callbacks ao restaurar, gravar ou excluir o delta.
+  const fsChanges = {
+    local: true,
+    urlToKey: async () => SAVE_KEY,
+    pull: async key => {
+      try {
+        const data = await readSave(key);
+        reportSave(data ? "Save local lido pelo emulador. Use Load Game no Arena." : "Nenhum save local adicional.");
+        return data;
+      } catch (error) {
+        reportSave(`Falha ao restaurar: ${error.message}`, true);
+        throw error;
+      }
+    },
+    push: async (key, data) => {
+      try {
+        await writeSave(key, data);
+        hasSave = true;
+        reportSave(`Save local gravado às ${new Date().toLocaleTimeString("pt-BR")}.`);
+        updateSaveControls();
+      } catch (error) {
+        reportSave(`Falha ao gravar: ${error.message}. Não feche a página; tente novamente.`, true);
+        throw error;
+      }
+    },
+    delete: async key => {
+      try {
+        if (!window.confirm("Excluir o progresso local armazenado neste navegador?")) {
+          throw new Error("Exclusão cancelada.");
+        }
+        await deleteSave(key);
+        hasSave = false;
+        reportSave("Save local excluído.");
+        updateSaveControls();
+      } catch (error) {
+        reportSave(`Save não excluído: ${error.message}`, true);
+        throw error;
+      }
+    },
+  };
+
+  exportButton.addEventListener("click", async () => {
+    busy = true;
+    updateSaveControls();
+    try {
+      const data = await readSave();
+      if (!data) throw new Error("Nenhum save local para exportar.");
+      const blob = await makeBackup(data);
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `cloudme-${new Date().toISOString().replace(/[:.]/g, "-")}.cloudme-save`;
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+      reportSave("Backup gerado a partir do último save local gravado.");
+    } catch (error) {
+      reportSave(`Falha ao exportar: ${error.message}`, true);
+    } finally {
+      busy = false;
+      updateSaveControls();
+    }
+  });
+
+  importButton.addEventListener("click", () => importFile.click());
+  importFile.addEventListener("change", async () => {
+    const file = importFile.files[0];
+    importFile.value = "";
+    if (!file || started || busy) return;
+    busy = true;
+    updateSaveControls();
+    let unlock;
+    try {
+      const data = await parseBackup(file);
+      unlock = await acquireSaveLock();
+      const previous = await readSave();
+      if (previous && !window.confirm("Substituir o save local atual pelo backup? Exporte o atual antes, se necessário.")) {
+        reportSave("Importação cancelada. Save anterior preservado.");
+        return;
+      }
+      await writeSave(SAVE_KEY, data);
+      hasSave = true;
+      reportSave("Backup importado. Inicie o Arena e escolha Load Game.");
+    } catch (error) {
+      reportSave(`Importação não realizada: ${error.message}`, true);
+    } finally {
+      unlock?.();
+      busy = false;
+      updateSaveControls();
+    }
+  });
+
+  storageButton.addEventListener("click", async () => {
+    try {
+      const granted = await navigator.storage.persist();
+      reportSave(granted ? "Armazenamento persistente autorizado. Mantenha backups." : "O navegador não concedeu retenção persistente. Mantenha backups.");
+    } catch (error) {
+      reportSave(`Não foi possível solicitar retenção: ${error.message}`, true);
+    }
+  });
 
   // Códigos de teclado utilizados pelo js-dos v8.
   const KEY = Object.freeze({
@@ -354,17 +456,20 @@ async function init() {
 
   // Inicializa o TES: Arena com o mesmo tipo de backend usado pelo Heyming.
   startButton.addEventListener("click", async () => {
+    if (started || busy || !storageReady) return;
     if (typeof window.Dos !== "function") {
       status.textContent = "Biblioteca js-dos indisponível.";
       return;
     }
 
-    startButton.disabled = true;
+    started = true;
+    updateSaveControls();
     renderer.disabled = true;
     capture.disabled = true;
     status.textContent = "Carregando TES: Arena...";
 
     try {
+      releaseLock = await acquireSaveLock();
       // Verifica a presença do bundle antes de iniciar o player.
       const bundle = new URL("./private-game/arena.jsdos", document.baseURI);
       const response = await fetch(bundle, { method: "HEAD" });
@@ -382,13 +487,9 @@ async function init() {
         mouseCapture: capture.checked,
         imageRendering: "pixelated",
         opfsRoot: "cloudme-heyming-test",
-        fsChanges: {
-          local: true,
-          urlToKey: async () => "arena-dosbox-x-v1.changes",
-          pull: readSave,
-          push: writeSave,
-          delete: deleteSave,
-        },
+        // Mantém o fluxo manual até validar a gravação automática no jogo real.
+        autoSave: false,
+        fsChanges,
 
         onEvent: (event, commandInterface) => {
           console.info("[Cloudme] evento js-dos:", event);
@@ -415,7 +516,15 @@ async function init() {
 
       renderer.disabled = false;
       capture.disabled = false;
-      startButton.disabled = false;
+      if (player) {
+        // Uma instância parcialmente iniciada não deve disputar o save com outra.
+        status.textContent += " Recarregue a página antes de tentar novamente.";
+      } else {
+        releaseLock?.();
+        releaseLock = null;
+        started = false;
+      }
+      updateSaveControls();
     }
   });
 
@@ -444,12 +553,19 @@ async function init() {
     status.textContent = "Preparando isolamento do navegador...";
     if (await prepareIsolation()) return;
     status.textContent = "Carregando biblioteca js-dos...";
+    // Permite exportar/importar mesmo se a CDN estiver indisponível.
+    try { await refreshSaveStatus(); }
+    catch (error) {
+      reportSave(`Armazenamento indisponível: ${error.message}. Recarregue para tentar novamente.`, true);
+    }
     runtimeBase = await loadRuntime();
     updateDiagnostics();
-    startButton.disabled = false;
+    runtimeReady = true;
+    updateSaveControls();
     status.textContent = window.crossOriginIsolated
       ? "Pronto para iniciar TES: Arena."
       : "Pronto para iniciar (sem isolamento; confira o diagnóstico).";
+    if (!storageReady) status.textContent = "Inicialização bloqueada: armazenamento local indisponível.";
   } catch (error) {
     status.textContent = `Erro na inicialização: ${error.message}`;
     console.error(error);

@@ -19,6 +19,16 @@
         <button id="fullscreen-arena" type="button" disabled>Tela cheia</button>
       </div>
       <div id="dos"></div>
+      <section class="save-tools" aria-label="Salvamentos locais">
+        <p id="save-status" role="status" aria-live="polite">Verificando armazenamento local...</p>
+        <div class="controls">
+          <button id="export-save" type="button" disabled>Exportar backup</button>
+          <button id="import-save" type="button" disabled>Importar backup</button>
+          <button id="persist-storage" type="button" disabled>Proteger armazenamento</button>
+          <input id="backup-file" type="file" accept=".cloudme-save" hidden />
+        </div>
+        <p class="diagnostics">Salve no Arena e clique no disquete do player antes de fechar. F6/F7 são estados rápidos. Limpar os dados do site pode apagar o progresso.</p>
+      </section>
       <p id="diagnostics" class="diagnostics" aria-live="polite"></p>
       <p class="diagnostics">Backspace envia Esc ao jogo. Ctrl esquerdo ativa a digitação normal.</p>
     </main>

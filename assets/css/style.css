@@ -124,3 +124,9 @@ main {
     left: 0 !important;
     display: none !important;
 }
+
+/* Feedback de armazenamento sem alterar a interface do emulador. */
+.save-tools { margin-top: .75rem; }
+#save-status { font: .85rem/1.5 system-ui, sans-serif; overflow-wrap: anywhere; }
+#save-status[data-error="true"] { color: #ffb4ab; }
+.save-tools button:disabled { opacity: .5; cursor: not-allowed; }
