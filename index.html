@@ -20,7 +20,6 @@
             <p class="arena-subtitle">Uma aventura clássica, direto no navegador.</p>
           </div>
         </div>
-        <span class="arena-local"><span aria-hidden="true" class="arena-dot"></span> Salvamentos locais</span>
       </header>
       <noscript>Ative o JavaScript no navegador para jogar Arena Web.</noscript>
       <div class="arena-layout">
@@ -34,7 +33,6 @@
               <select id="renderer"><option value="canvas">Canvas 2D</option><option value="webgl">WebGL</option></select>
             </label>
             <label class="arena-toggle"><input type="checkbox" id="capture" /> Capturar mouse</label>
-            <button class="arena-button arena-keyboard-mode" id="keyboard-mode" type="button" aria-pressed="false" aria-keyshortcuts="F9" title="F9 alterna entre os controles do jogo e a digitação normal" disabled>Teclado: jogo (F9)</button>
             <div class="arena-toolbar-actions">
               <button class="arena-button arena-primary" id="start-arena" type="button" disabled>
                 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m8 5 12 7-12 7Z"/></svg> Iniciar TES: Arena
@@ -60,12 +58,11 @@
         <aside class="arena-guide arena-panel" aria-labelledby="guide-title">
           <p class="arena-eyebrow">REFERÊNCIAS OFICIAIS</p>
           <h2 id="guide-title">Docs e manuais do Arena</h2>
-          <p class="arena-muted">Documentação e materiais originais do jogo.</p>
-          <ul class="arena-links" aria-label="Links oficiais do The Elder Scrolls: Arena">
-            <li><a href="https://elderscrolls.bethesda.net/en-US/arena" target="_blank" rel="noreferrer">Página oficial do The Elder Scrolls: Arena</a><p>Visão geral do jogo no site oficial da Bethesda.</p></li>
-            <li><a href="https://store.steampowered.com/app/1812290/The_Elder_Scrolls_Arena/" target="_blank" rel="noreferrer">Download oficial na Steam</a><p>Distribuição oficial gratuita do jogo para PC.</p></li>
-            <li><a href="https://steamcommunity.com/sharedfiles/filedetails/?id=2813765504" target="_blank" rel="noreferrer">Player's Guide oficial</a><p>Manual original da Bethesda, reproduzido pela comunidade Steam.</p></li>
-            <li><a href="https://manuals.bethesda.net/" target="_blank" rel="noreferrer">Biblioteca de manuais da Bethesda</a><p>Central oficial de manuais e documentos da Bethesda.</p></li>
+          <ul class="arena-links" aria-label="Manuais originais do The Elder Scrolls: Arena">
+            <li><a href="./docs/arena/Manual.pdf" target="_blank" rel="noopener noreferrer">Manual (PDF)</a></li>
+            <li><a href="./docs/arena/Player%20Guide.pdf" target="_blank" rel="noopener noreferrer">Player Guide (PDF)</a></li>
+            <li><a href="./docs/arena/Quick%20Reference%20Card.pdf" target="_blank" rel="noopener noreferrer">Quick Reference Card (PDF)</a></li>
+            <li><a href="./docs/arena/Arena%20Codex%20Scientia.pdf" target="_blank" rel="noopener noreferrer">Arena Codex Scientia (PDF)</a></li>
           </ul>
           <div class="arena-rule"></div>
           <h3>Atalhos úteis</h3>
@@ -96,7 +93,7 @@
           </details>
         </aside>
       </div>
-      <footer class="arena-footer"><span>Arena Web</span><span>Emulação no navegador · Sem login</span></footer>
+      <footer class="arena-footer"><span>Arena Web</span></footer>
     </main>
   </body>
 </html>

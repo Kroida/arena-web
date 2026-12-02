@@ -230,18 +230,8 @@ async function init() {
   });
 
   let ci = null;
-  const keyboardButton = document.querySelector("#keyboard-mode");
   const keyboard = createKeyboardControls({
     getInterface: () => ci,
-    onModeChange: typing => {
-      if (!keyboardButton) return;
-      keyboardButton.textContent = typing ? "Teclado: digitação (F9)" : "Teclado: jogo (F9)";
-      keyboardButton.setAttribute("aria-pressed", String(typing));
-    },
-  });
-  keyboardButton?.addEventListener("click", () => {
-    keyboard.toggleMode();
-    keyboardButton.blur();
   });
 
   // Inicializa o TES: Arena com o mesmo tipo de backend usado pelo Heyming.
@@ -287,7 +277,6 @@ async function init() {
             keyboard.resetKeys();
 
             ci = commandInterface;
-            if (keyboardButton) keyboardButton.disabled = false;
             clearTimeout(loadingTimer);
             status.textContent = "DOSBox-X iniciado.";
             fullscreenButton.disabled = false;

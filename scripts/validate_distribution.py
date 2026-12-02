@@ -9,7 +9,9 @@ ROOT = Path(__file__).resolve().parents[1]
 RUNTIME = Path('vendor/js-dos-8.5.4')
 BUNDLE = Path('private-game/arena.jsdos')
 STATIC = [Path(p) for p in ('.nojekyll', 'index.html', 'coi-sw.js',
-          'assets/js/app.js', 'assets/js/save-manager.js', 'assets/js/startup-checks.js', 'assets/css/style.css', 'assets/img/arena.ico', 'assets/img/arena-cover.png', 'assets/js/keyboard-controls.js')]
+          'assets/js/app.js', 'assets/js/save-manager.js', 'assets/js/startup-checks.js', 'assets/css/style.css', 'assets/img/arena.ico', 'assets/img/arena-cover.png', 'assets/js/keyboard-controls.js',
+          'docs/arena/Manual.pdf', 'docs/arena/Player Guide.pdf',
+          'docs/arena/Quick Reference Card.pdf', 'docs/arena/Arena Codex Scientia.pdf')]
 
 
 def validate_bundle(path):
