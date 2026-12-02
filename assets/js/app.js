@@ -4,6 +4,7 @@
 import { SAVE_KEY, readSave, writeSave, deleteSave, makeBackup, parseBackup, acquireSaveLock } from "./save-manager.js";
 import { checkBundle } from "./startup-checks.js";
 import { createKeyboardControls } from "./keyboard-controls.js";
+import { inspectSaveSlots, removeSaveSlots } from "./save-slots.js";
 
 // Runtime local fixado na combinação validada durante a Fase 3.
 const PINNED_RUNTIME = new URL("./vendor/js-dos-8.5.4/", document.baseURI).href.replace(/\/$/, "");
@@ -94,6 +95,19 @@ async function init() {
   const importButton = document.querySelector("#import-save");
   const importFile = document.querySelector("#backup-file");
   const storageButton = document.querySelector("#persist-storage");
+  const saveSlot = document.querySelector("#save-slot");
+  const deleteSlotButton = document.querySelector("#delete-slot");
+  const deleteAllButton = document.querySelector("#delete-all-slots");
+  const deleteHint = document.querySelector("#delete-save-hint");
+  const deleteConfirmation = document.querySelector("#delete-save-confirmation");
+  const deleteWarning = document.querySelector("#delete-save-warning");
+  const confirmDeleteButton = document.querySelector("#confirm-delete-save");
+  const cancelDeleteButton = document.querySelector("#cancel-delete-save");
+  let slotsReady = false;
+  let hasSlotFiles = false;
+  let slotSnapshot = null;
+  let pendingDelete = null;
+
   let storageReady = false;
   let runtimeReady = false;
   let started = false;
@@ -113,6 +127,14 @@ async function init() {
     exportButton.disabled = !storageReady || !hasSave || busy;
     importButton.disabled = !storageReady || started || busy;
     storageButton.disabled = !storageReady || busy || !navigator.storage?.persist;
+    const canDelete = storageReady && slotsReady && !started && !busy && !!navigator.locks;
+    saveSlot.disabled = !canDelete || saveSlot.options.length <= 1;
+    deleteSlotButton.disabled = !canDelete || saveSlot.value === "";
+    deleteAllButton.disabled = !canDelete || !hasSlotFiles;
+    confirmDeleteButton.disabled = !canDelete || pendingDelete === null;
+    cancelDeleteButton.disabled = busy;
+    if (started) deleteHint.textContent = "Recarregue a página antes de excluir saves. Grave pelo disquete antes de fechar o jogo.";
+
   }
 
   function reportSave(message, error = false) {
@@ -120,9 +142,83 @@ async function init() {
     saveStatus.dataset.error = String(error);
   }
 
+  // Lista apenas os slots já persistidos no navegador.
+  async function refreshSlots(data) {
+    slotsReady = false;
+    hasSlotFiles = false;
+    slotSnapshot = null;
+    pendingDelete = null;
+    deleteConfirmation.hidden = true;
+    saveSlot.replaceChildren(new Option("Selecione um save", ""));
+    try {
+      const { slots, hasFiles } = await inspectSaveSlots(data);
+      hasSlotFiles = hasFiles;
+      for (const { slot, name } of slots) saveSlot.add(new Option(`${slot + 1} — ${name}`, String(slot)));
+      if (!slots.length) saveSlot.options[0].text = "Nenhum save disponível";
+      slotSnapshot = data;
+      slotsReady = true;
+      deleteHint.textContent = navigator.locks ? "Disponível antes de iniciar o jogo." : "Exclusão indisponível: o navegador não suporta o bloqueio entre abas.";
+    } catch (error) {
+      deleteHint.textContent = `Não foi possível listar os saves: ${error.message}`;
+    }
+    updateSaveControls();
+  }
+
+  function cancelDeletion() {
+    pendingDelete = null;
+    deleteConfirmation.hidden = true;
+    updateSaveControls();
+  }
+
+  function requestDeletion(all) {
+    if (started || busy || !slotsReady || !navigator.locks) return;
+    if (all ? !hasSlotFiles : saveSlot.value === "") return;
+    pendingDelete = { slot: all ? null : Number(saveSlot.value), snapshot: slotSnapshot };
+    deleteWarning.textContent = all
+      ? "Tem certeza de que deseja excluir todos os saves? Esta ação não pode ser desfeita sem um backup."
+      : `Tem certeza de que deseja excluir o save ${saveSlot.selectedOptions[0].text}? Esta ação não pode ser desfeita sem um backup.`;
+    deleteConfirmation.hidden = false;
+    updateSaveControls();
+  }
+
+  saveSlot.addEventListener("change", cancelDeletion);
+  deleteSlotButton.addEventListener("click", () => requestDeletion(false));
+  deleteAllButton.addEventListener("click", () => requestDeletion(true));
+  cancelDeleteButton.addEventListener("click", cancelDeletion);
+  confirmDeleteButton.addEventListener("click", async () => {
+    if (started || busy || !pendingDelete || !slotsReady || !navigator.locks) return;
+    const request = pendingDelete;
+    busy = true;
+    updateSaveControls();
+    let unlock;
+    try {
+      unlock = await acquireSaveLock();
+      const current = await readSave();
+      // Se outra aba alterou os saves, exige uma nova seleção e confirmação.
+      if (!current || !request.snapshot || current.length !== request.snapshot.length || !current.every((byte, i) => byte === request.snapshot[i])) {
+        hasSave = current !== null;
+        await refreshSlots(current);
+        throw new Error("Os saves mudaram. Selecione e confirme novamente.");
+      }
+      const updated = await removeSaveSlots(current, request.slot);
+      await writeSave(SAVE_KEY, updated);
+      hasSave = true;
+      await refreshSlots(updated);
+      reportSave(request.slot === null ? "Todos os saves foram excluídos." : "Save selecionado excluído.");
+    } catch (error) {
+      reportSave(`Exclusão não realizada: ${error.message}`, true);
+    } finally {
+      unlock?.();
+      busy = false;
+      cancelDeletion();
+    }
+  });
+
   async function refreshSaveStatus() {
-    hasSave = (await readSave()) !== null;
+    const data = await readSave();
+    hasSave = data !== null;
     storageReady = true;
+    await refreshSlots(data);
     reportSave(hasSave ? "Save local disponível. Será restaurado ao iniciar." : "Nenhum save local adicional. Salve no jogo e clique no disquete.");
     updateSaveControls();
   }
@@ -159,6 +255,7 @@ async function init() {
         }
         await deleteSave(key);
         hasSave = false;
+        if (!started) await refreshSlots(null);
         reportSave("Save local excluído.");
         updateSaveControls();
       } catch (error) {
@@ -210,6 +307,7 @@ async function init() {
       }
       await writeSave(SAVE_KEY, data);
       hasSave = true;
+      await refreshSlots(data);
       reportSave("Backup importado. Inicie o Arena e escolha Load Game.");
     } catch (error) {
       reportSave(`Importação não realizada: ${error.message}`, true);
@@ -253,6 +351,7 @@ async function init() {
     }
 
     started = true;
+    cancelDeletion();
     updateSaveControls();
     renderer.disabled = true;
     capture.disabled = true;
@@ -314,6 +413,7 @@ async function init() {
         releaseLock?.();
         releaseLock = null;
         started = false;
+        await refreshSlots(slotSnapshot);
       }
       updateSaveControls();
     }

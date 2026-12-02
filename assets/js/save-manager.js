@@ -67,7 +67,7 @@ export async function deleteSave(key) {
 }
 
 // Valida o diretório ZIP e os caminhos antes de aceitar um backup externo.
-function validateZip(data) {
+export function validateZip(data) {
   const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
   const u16 = offset => view.getUint16(offset, true);
   const u32 = offset => view.getUint32(offset, true);
