@@ -3,35 +3,95 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#141311" />
     <title>Arena Web</title>
+    <link rel="icon" href="./assets/img/arena.ico" type="image/x-icon" />
     <link rel="stylesheet" href="./assets/css/style.css" />
     <script type="module" src="./assets/js/app.js"></script>
   </head>
-  <body>
-    <main>
-      <h1>Arena Web</h1>
-      <p>The Elder Scrolls: Arena no navegador.</p>
-      <noscript>Ative o JavaScript no navegador para jogar Arena Web.</noscript>
-      <p id="app-status" role="status">Inicializando... Se esta mensagem não mudar, recarregue a página.</p>
-      <div class="controls">
-        <label>Renderização <select id="renderer"><option value="canvas">Canvas 2D</option><option value="webgl">WebGL</option></select></label>
-        <label><input type="checkbox" id="capture" /> Capturar mouse</label>
-        <button id="start-arena" type="button" disabled>Iniciar TES: Arena</button>
-        <button id="fullscreen-arena" type="button" disabled>Tela cheia</button>
-      </div>
-      <div id="dos"></div>
-      <section class="save-tools" aria-label="Salvamentos locais">
-        <p id="save-status" role="status" aria-live="polite">Verificando armazenamento local...</p>
-        <div class="controls">
-          <button id="export-save" type="button" disabled>Exportar backup</button>
-          <button id="import-save" type="button" disabled>Importar backup</button>
-          <button id="persist-storage" type="button" disabled>Proteger armazenamento</button>
-          <input id="backup-file" type="file" accept=".cloudme-save" hidden />
+  <body class="arena-page">
+    <main class="arena-shell">
+      <header class="arena-header">
+        <div class="arena-brand">
+          <img class="arena-emblem" src="./assets/img/arena.ico" width="64" height="64" alt="" />
+          <div>
+            <p class="arena-eyebrow">THE ELDER SCROLLS · 1994</p>
+            <h1>Arena <span>Web</span></h1>
+            <p class="arena-subtitle">Uma aventura clássica, direto no navegador.</p>
+          </div>
         </div>
-        <p class="diagnostics">Salve no Arena e clique no disquete do player antes de fechar. F6/F7 são estados rápidos. Limpar os dados do site pode apagar o progresso.</p>
-      </section>
-      <p id="diagnostics" class="diagnostics" aria-live="polite"></p>
-      <p class="diagnostics">Backspace envia Esc ao jogo. Ctrl esquerdo ativa a digitação normal.</p>
+        <span class="arena-local"><span aria-hidden="true" class="arena-dot"></span> Salvamentos locais</span>
+      </header>
+      <noscript>Ative o JavaScript no navegador para jogar Arena Web.</noscript>
+      <div class="arena-layout">
+        <section class="arena-play" aria-labelledby="play-title">
+          <div class="arena-section-heading">
+            <h2 id="play-title">Jogar</h2>
+            <span class="arena-caption">DOSBox-X</span>
+          </div>
+          <div class="arena-toolbar" aria-label="Controles do emulador">
+            <label class="arena-field" for="renderer"><span>Renderização</span>
+              <select id="renderer"><option value="canvas">Canvas 2D</option><option value="webgl">WebGL</option></select>
+            </label>
+            <label class="arena-toggle"><input type="checkbox" id="capture" /> Capturar mouse</label>
+            <div class="arena-toolbar-actions">
+              <button class="arena-button arena-primary" id="start-arena" type="button" disabled>
+                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m8 5 12 7-12 7Z"/></svg> Iniciar TES: Arena
+              </button>
+              <button class="arena-button" id="fullscreen-arena" type="button" disabled>
+                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg> Tela cheia
+              </button>
+            </div>
+          </div>
+          <div id="dos"></div>
+          <section class="arena-panel arena-saves" aria-labelledby="saves-title">
+            <div class="arena-section-heading"><h2 id="saves-title">Salvamentos e backups</h2></div>
+            <p class="arena-muted">Grave pelo disquete do player antes de fechar. Os backups permitem transportar seu progresso.</p>
+            <div class="arena-save-actions">
+              <button class="arena-button" id="export-save" type="button" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg> Exportar backup</button>
+              <button class="arena-button" id="import-save" type="button" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 16V4m-5 5 5-5 5 5M4 16v4h16v-4"/></svg> Importar backup</button>
+              <button class="arena-button" id="persist-storage" type="button" disabled><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 8 9 8 9s8-4 8-9V6Z"/><path d="m9 12 2 2 4-4"/></svg> Proteger armazenamento</button>
+              <input id="backup-file" type="file" accept=".cloudme-save" hidden />
+            </div>
+          </section>
+        </section>
+        <aside class="arena-guide arena-panel" aria-labelledby="guide-title">
+          <p class="arena-eyebrow">GUIA DO AVENTUREIRO</p>
+          <h2 id="guide-title">Como jogar</h2>
+          <p class="arena-muted">Primeiros passos para sua aventura em Tamriel.</p>
+          <ol class="arena-steps">
+            <li><span>01</span><div><strong>Inicie o jogo</strong><p>Escolha a renderização e clique em Iniciar TES: Arena.</p></div></li>
+            <li><span>02</span><div><strong>Crie ou carregue</strong><p>Use o menu original do Arena para iniciar ou retomar a partida.</p></div></li>
+            <li><span>03</span><div><strong>Guarde seu progresso</strong><p>Salve no jogo e clique no disquete do player.</p></div></li>
+          </ol>
+          <div class="arena-rule"></div>
+          <h3>Atalhos úteis</h3>
+          <dl class="arena-keys">
+            <div><dt><kbd>Backspace</kbd></dt><dd>Esc no jogo</dd></div>
+            <div><dt><kbd>Ctrl esq.</kbd></dt><dd>Digitação normal enquanto pressionado</dd></div>
+            <div><dt><kbd>Esc</kbd></dt><dd>Libera o mouse</dd></div>
+            <div><dt><kbd>F6</kbd> <kbd>F7</kbd></dt><dd>Estados rápidos na sessão</dd></div>
+          </dl>
+        </aside>
+        <aside class="arena-status arena-panel" aria-labelledby="status-title">
+          <p class="arena-eyebrow">PAINEL DE INFORMAÇÕES</p>
+          <h2 id="status-title">Status e avisos</h2>
+          <div class="arena-message">
+            <h3><span class="arena-dot" aria-hidden="true"></span> Emulador</h3>
+            <p id="app-status" role="status">Inicializando... Se esta mensagem não mudar, recarregue a página.</p>
+          </div>
+          <div class="arena-message">
+            <h3><span class="arena-dot" aria-hidden="true"></span> Armazenamento</h3>
+            <p id="save-status" role="status" aria-live="polite">Verificando armazenamento local...</p>
+          </div>
+          <div class="arena-notice"><strong>Seu progresso fica aqui.</strong><p>Limpar os dados do site pode apagar suas partidas. Mantenha backups.</p></div>
+          <details class="arena-details">
+            <summary>Diagnóstico técnico</summary>
+            <p id="diagnostics" aria-live="polite"></p>
+          </details>
+        </aside>
+      </div>
+      <footer class="arena-footer"><span>Arena Web</span><span>Emulação no navegador · Sem login</span></footer>
     </main>
   </body>
 </html>
