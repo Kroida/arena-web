@@ -17,7 +17,7 @@ body.arena-page {
 .arena-page .arena-shell { width: min(100%, 1600px); margin: 0 auto; padding: 24px clamp(16px, 2.8vw, 42px) 16px; box-sizing: border-box; }
 .arena-page .arena-header { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding-bottom: 22px; margin-bottom: 22px; border-bottom: 1px solid var(--arena-line); }
 .arena-page .arena-brand { display: flex; align-items: center; gap: 16px; min-width: 0; }
-.arena-page .arena-emblem { width: 64px; height: 64px; flex: 0 0 64px; border: 1px solid #8d7144; border-radius: 8px; image-rendering: pixelated; box-shadow: 0 4px 16px #0007; }
+.arena-page .arena-emblem { width: 64px; height: 64px; flex: 0 0 64px; border: 1px solid #8d7144; border-radius: 8px; object-fit: cover; box-shadow: 0 4px 16px #0007; }
 .arena-page .arena-eyebrow { color: var(--arena-gold); font-size: 10px; font-weight: 700; letter-spacing: .12em; margin: 0 0 4px; }
 .arena-page .arena-brand h1 { font: 700 clamp(30px, 3vw, 40px)/1.1 Georgia, serif; margin: 0; letter-spacing: -.025em; }
 .arena-page .arena-brand h1 span { color: var(--arena-gold); font-weight: 400; }
@@ -57,6 +57,11 @@ body.arena-page {
 .arena-page .arena-steps li > span { font-size: 11px; font-weight: 700; color: var(--arena-gold); border: 1px solid #594a33; border-radius: 5px; padding: 3px 5px; }
 .arena-page .arena-steps strong { font-size: 13px; font-weight: 650; }
 .arena-page .arena-steps p, .arena-page .arena-keys dd { color: var(--arena-muted); font-size: 12px; margin: 3px 0 0; }
+.arena-page .arena-links { list-style: none; padding: 0; margin: 18px 0 0; display: grid; gap: 12px; }
+.arena-page .arena-links li { padding: 12px; background: #25211c; border: 1px solid #443a2c; border-radius: 7px; }
+.arena-page .arena-links a { color: #f0d49e; font-size: 13px; font-weight: 600; text-decoration: none; }
+.arena-page .arena-links a:hover { text-decoration: underline; }
+.arena-page .arena-links p { color: var(--arena-muted); font-size: 12px; margin: 4px 0 0; }
 .arena-page .arena-rule { border-top: 1px solid var(--arena-line); margin: 18px 0; }
 .arena-page .arena-keys { margin: 0; display: grid; gap: 10px; }
 .arena-page .arena-keys dt { display: flex; flex-wrap: wrap; gap: 4px; }
