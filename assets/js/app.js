@@ -3,6 +3,7 @@
 
 import { SAVE_KEY, readSave, writeSave, deleteSave, makeBackup, parseBackup, acquireSaveLock } from "./save-manager.js";
 import { checkBundle } from "./startup-checks.js";
+import { createKeyboardControls } from "./keyboard-controls.js";
 
 // Runtime local fixado na combinação validada durante a Fase 3.
 const PINNED_RUNTIME = new URL("./vendor/js-dos-8.5.4/", document.baseURI).href.replace(/\/$/, "");
@@ -228,232 +229,20 @@ async function init() {
     }
   });
 
-  // Códigos de teclado utilizados pelo js-dos v8.
-  const KEY = Object.freeze({
-    ESCAPE: 256,
-    BACKSPACE: 259,
-    UP: 265,
-    DOWN: 264,
-    LEFT: 263,
-    RIGHT: 262,
-    CTRL: 341,
-    SHIFT: 340,
-    RIGHT_SHIFT: 344,
-    F1: 290,
-    F2: 291,
-    F3: 292,
-    F4: 293,
-    F8: 297,
-    TAB: 258,
-    SPACE: 32,
-    GRAVE: 96,
-  });
-
-  // Layout alternativo dos controles do TES: Arena.
-  const KEYBOARD_MAP = Object.freeze({
-    // Movimentação.
-    KeyQ: [KEY.LEFT],
-    KeyW: [KEY.UP],
-    KeyE: [KEY.RIGHT],
-    KeyA: [KEY.CTRL, KEY.LEFT],
-    KeyS: [KEY.DOWN],
-    KeyD: [KEY.CTRL, KEY.RIGHT],
-
-    // Interações.
-    KeyF: [65],
-    KeyG: [85],
-    KeyR: [82],
-    KeyT: [83],
-    KeyC: [67],
-    Digit2: [KEY.RIGHT_SHIFT, 67],
-    KeyZ: [80],
-    KeyX: [68],
-
-    // Saltos.
-    KeyV: [74],
-    Space: [KEY.RIGHT_SHIFT, 74],
-
-    // Mapas e menus.
-    KeyJ: [75],
-    KeyM: [77],
-    Backquote: [77],
-    KeyO: [KEY.RIGHT_SHIFT, 77],
-    Tab: [KEY.F1],
-
-    // Correção da captura do mouse.
-    Backspace: [KEY.ESCAPE],
-
-    // Atalhos originais.
-    F1: [KEY.F1],
-    F2: [KEY.F2],
-    F3: [KEY.F3],
-    F4: [KEY.F4],
-    F8: [KEY.F8],
-
-    // Modificadores.
-    ShiftLeft: [KEY.SHIFT],
-    ShiftRight: [KEY.RIGHT_SHIFT],
-  });
-
-  // Caracteres preservados durante a digitação.
-  const PUNCTUATION = Object.freeze({
-    Backquote: KEY.GRAVE,
-    Minus: 45,
-    Equal: 61,
-    BracketLeft: 91,
-    BracketRight: 93,
-    Backslash: 92,
-    Semicolon: 59,
-    Quote: 39,
-    Comma: 44,
-    Period: 46,
-    Slash: 47,
-    Space: KEY.SPACE,
-    Tab: KEY.TAB,
-  });
-
   let ci = null;
-  let typingMode = false;
-
-  // Registra teclas físicas e virtuais pressionadas.
-  const pressedPhysical = new Map();
-  const pressedVirtual = new Map();
-
-  // Envia uma tecla pressionada ao emulador.
-  function pressVirtual(keyCode) {
-    const count = pressedVirtual.get(keyCode) ?? 0;
-
-    if (count === 0) {
-      ci.sendKeyEvent(keyCode, true);
-    }
-
-    pressedVirtual.set(keyCode, count + 1);
-  }
-
-  // Libera uma tecla virtual anteriormente pressionada.
-  function releaseVirtual(keyCode) {
-    const count = pressedVirtual.get(keyCode) ?? 0;
-
-    if (count <= 1) {
-      if (count === 1 && ci) {
-        ci.sendKeyEvent(keyCode, false);
-      }
-
-      pressedVirtual.delete(keyCode);
-    } else {
-      pressedVirtual.set(keyCode, count - 1);
-    }
-  }
-
-  // Libera as teclas associadas a uma tecla física.
-  function releasePhysical(code) {
-    const keys = pressedPhysical.get(code);
-
-    if (!keys) return;
-
-    for (const key of [...keys].reverse()) {
-      releaseVirtual(key);
-    }
-
-    pressedPhysical.delete(code);
-  }
-
-  // Libera todos os comandos ativos.
-  function releaseAll() {
-    for (const code of [...pressedPhysical.keys()]) {
-      releasePhysical(code);
-    }
-  }
-
-  // Restaura as teclas originais no modo de digitação.
-  function nativeTypingKey(code) {
-    if (/^Key[A-Z]$/.test(code)) {
-      return code.charCodeAt(3);
-    }
-
-    if (/^Digit[0-9]$/.test(code)) {
-      return code.charCodeAt(5);
-    }
-
-    // Mantém Backspace como apagar texto.
-    if (code === "Backspace") {
-      return KEY.BACKSPACE;
-    }
-
-    return PUNCTUATION[code] ?? null;
-  }
-
-  // Intercepta eventos e aplica os controles personalizados.
-  function handleKeyboard(event) {
-    if (!ci || event.isComposing) return;
-
-    const target = event.target;
-
-    // Preserva os campos de formulário da aplicação.
-    if (
-      target instanceof Element &&
-      target.closest(
-        "input, textarea, select, [contenteditable]"
-      )
-    ) {
-      return;
-    }
-
-    // Ctrl esquerdo ativa temporariamente o modo de digitação.
-    if (event.code === "ControlLeft") {
-      event.preventDefault();
-      event.stopImmediatePropagation();
-
-      if (event.type === "keydown" && !typingMode) {
-        releaseAll();
-        typingMode = true;
-      } else if (event.type === "keyup" && typingMode) {
-        releaseAll();
-        typingMode = false;
-      }
-
-      return;
-    }
-
-    // Preserva atalhos especiais do navegador.
-    if (event.altKey || event.metaKey) {
-      if (event.type === "keyup") {
-        releasePhysical(event.code);
-      }
-
-      return;
-    }
-
-    // Escolhe entre o layout personalizado e a digitação normal.
-    const nativeCode = typingMode
-      ? nativeTypingKey(event.code)
-      : null;
-
-    const keys = typingMode
-      ? (
-          nativeCode === null
-            ? KEYBOARD_MAP[event.code]
-            : [nativeCode]
-        )
-      : KEYBOARD_MAP[event.code];
-
-    if (!keys) return;
-
-    event.preventDefault();
-    event.stopImmediatePropagation();
-
-    if (event.type === "keydown") {
-      // Ignora repetições de uma tecla já pressionada.
-      if (pressedPhysical.has(event.code)) {
-        return;
-      }
-
-      pressedPhysical.set(event.code, keys);
-      keys.forEach(pressVirtual);
-    } else if (event.type === "keyup") {
-      releasePhysical(event.code);
-    }
-  }
+  const keyboardButton = document.querySelector("#keyboard-mode");
+  const keyboard = createKeyboardControls({
+    getInterface: () => ci,
+    onModeChange: typing => {
+      if (!keyboardButton) return;
+      keyboardButton.textContent = typing ? "Teclado: digitação (F9)" : "Teclado: jogo (F9)";
+      keyboardButton.setAttribute("aria-pressed", String(typing));
+    },
+  });
+  keyboardButton?.addEventListener("click", () => {
+    keyboard.toggleMode();
+    keyboardButton.blur();
+  });
 
   // Inicializa o TES: Arena com o mesmo tipo de backend usado pelo Heyming.
   startButton.addEventListener("click", async () => {
@@ -495,9 +284,10 @@ async function init() {
           console.info("[Cloudme] evento js-dos:", event);
           if (event === "emu-ready") status.textContent = "Motor carregado. Iniciando Arena...";
           if (event === "ci-ready") {
-            releaseAll();
+            keyboard.resetKeys();
 
             ci = commandInterface;
+            if (keyboardButton) keyboardButton.disabled = false;
             clearTimeout(loadingTimer);
             status.textContent = "DOSBox-X iniciado.";
             fullscreenButton.disabled = false;
@@ -540,14 +330,11 @@ async function init() {
   }
 
   // Captura eventos antes do processamento padrão do js-dos.
-  window.addEventListener("keydown", handleKeyboard, true);
-  window.addEventListener("keyup", handleKeyboard, true);
+  window.addEventListener("keydown", keyboard.handleKeyboard, true);
+  window.addEventListener("keyup", keyboard.handleKeyboard, true);
 
   // Evita teclas presas quando o navegador perde o foco.
-  window.addEventListener("blur", () => {
-    releaseAll();
-    typingMode = false;
-  });
+  window.addEventListener("blur", keyboard.resetKeys);
 
   // O carregamento assíncrono exibe erros em vez de deixar a página parada.
   try {

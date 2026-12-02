@@ -180,3 +180,8 @@ body.arena-page {
     display: none !important;
 }
 
+
+/* Indica o modo de teclado ativo sem modificar o player. */
+.arena-page .arena-keyboard-mode[aria-pressed="true"] { background: #d9b879; color: #20180d; border-color: #e4c58b; }
+.arena-page .arena-keyboard-mode[aria-pressed="true"]:not(:disabled):hover { background: #eed29a; }
+.arena-page .arena-keyboard-hint { margin: 0 0 10px; color: var(--arena-muted); font-size: 12px; }
