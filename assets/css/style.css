@@ -22,6 +22,7 @@ body.arena-page {
 .arena-page .arena-brand h1 { font: 700 clamp(30px, 3vw, 40px)/1.1 Georgia, serif; margin: 0; letter-spacing: -.025em; }
 .arena-page .arena-brand h1 span { color: var(--arena-gold); font-weight: 400; }
 .arena-page .arena-subtitle { color: var(--arena-muted); margin: 6px 0 0; font-size: 13px; }
+.arena-page .arena-local { display: inline-flex; gap: 8px; align-items: center; color: var(--arena-muted); font-size: 12px; white-space: nowrap; }
 .arena-page .arena-dot { display: inline-block; width: 7px; height: 7px; flex: 0 0 7px; border-radius: 50%; background: var(--arena-gold); }
 .arena-page .arena-layout { display: grid; grid-template-columns: minmax(190px, 225px) minmax(0, 1fr) minmax(210px, 245px); grid-template-areas: "guide play status"; gap: 20px; align-items: start; }
 .arena-page .arena-play { grid-area: play; min-width: 0; }
@@ -83,6 +84,7 @@ body.arena-page {
     .arena-page .arena-layout { grid-template-columns: minmax(0, 1fr); grid-template-areas: "play" "status" "guide"; }
     .arena-page .arena-toolbar-actions { margin-left: 0; }
     .arena-page .arena-header { flex-wrap: wrap; }
+    .arena-page .arena-local { white-space: normal; }
 }
 @media (max-width: 480px) {
     .arena-page .arena-shell { padding: 14px 10px; }
@@ -180,4 +182,6 @@ body.arena-page {
 
 
 /* Indica o modo de teclado ativo sem modificar o player. */
+.arena-page .arena-keyboard-mode[aria-pressed="true"] { background: #d9b879; color: #20180d; border-color: #e4c58b; }
+.arena-page .arena-keyboard-mode[aria-pressed="true"]:not(:disabled):hover { background: #eed29a; }
 .arena-page .arena-keyboard-hint { margin: 0 0 10px; color: var(--arena-muted); font-size: 12px; }
