@@ -216,3 +216,25 @@ body.arena-page {
     .arena-page .arena-controls-dialog { padding: 14px; }
     .arena-page .arena-controls-grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Feedback visual restrito ao painel de status. */
+.arena-page .arena-status .arena-message { --feedback-color: var(--arena-muted); }
+.arena-page .arena-status .arena-message[data-state="success"] { --feedback-color: #91bc83; }
+.arena-page .arena-status .arena-message[data-state="loading"],
+.arena-page .arena-status .arena-message[data-state="warning"] { --feedback-color: #d9b879; }
+.arena-page .arena-status .arena-message[data-state="error"] { --feedback-color: #ff8585; }
+.arena-page .arena-status .arena-state-label { color: var(--feedback-color); font-size: 13px; font-weight: 650; margin-bottom: 4px; }
+.arena-page .arena-status #save-status { color: var(--feedback-color); }
+.arena-page .arena-status-icon { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; width: 14px; height: 14px; flex: 0 0 14px; border: 1.5px solid var(--feedback-color); border-radius: 50%; color: var(--feedback-color); font: 700 10px/1 system-ui, sans-serif; }
+.arena-page .arena-message[data-state="success"] .arena-status-icon::before { content: "✓"; }
+.arena-page .arena-message:is([data-state="warning"], [data-state="error"]) .arena-status-icon::before { content: "!"; }
+.arena-page .arena-message[data-state="neutral"] .arena-status-icon::before { content: "·"; }
+.arena-page .arena-message[data-state="loading"] .arena-status-icon { border-right-color: transparent; animation: arena-feedback-spin .9s linear infinite; }
+.arena-page .arena-loading-track { display: none; height: 3px; margin-top: 12px; border-radius: 3px; overflow: hidden; background: #40382b; }
+.arena-page .arena-message[data-state="loading"] .arena-loading-track { display: block; }
+.arena-page .arena-loading-track span { display: block; height: 100%; width: 35%; background: var(--feedback-color); border-radius: inherit; animation: arena-feedback-progress 1.4s ease-in-out infinite; }
+@keyframes arena-feedback-spin { to { transform: rotate(360deg); } }
+@keyframes arena-feedback-progress { from { transform: translateX(-100%); } to { transform: translateX(286%); } }
+@media (prefers-reduced-motion: reduce) {
+    .arena-page .arena-status-icon, .arena-page .arena-loading-track span { animation: none !important; }
+}

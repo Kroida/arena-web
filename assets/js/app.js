@@ -84,6 +84,9 @@ async function prepareIsolation() {
 
 async function init() {
   const status = document.querySelector("#app-status");
+  const emulatorFeedback = document.querySelector("#emulator-feedback");
+  const appStateLabel = document.querySelector("#app-state-label");
+  const storageFeedback = document.querySelector("#storage-feedback");
   const container = document.querySelector("#dos");
   const startButton = document.querySelector("#start-arena");
   const renderer = document.querySelector("#renderer");
@@ -137,9 +140,17 @@ async function init() {
 
   }
 
-  function reportSave(message, error = false) {
+  // Atualiza apenas os indicadores visuais; não interfere no emulador.
+  function reportEmulator(state, label, message) {
+    emulatorFeedback.dataset.state = state;
+    appStateLabel.textContent = label;
+    status.textContent = message;
+  }
+
+  function reportSave(message, error = false, state = "neutral") {
     saveStatus.textContent = message;
     saveStatus.dataset.error = String(error);
+    storageFeedback.dataset.state = error ? "error" : state;
   }
 
   // Lista apenas os slots já persistidos no navegador.
@@ -204,7 +215,7 @@ async function init() {
       await writeSave(SAVE_KEY, updated);
       hasSave = true;
       await refreshSlots(updated);
-      reportSave(request.slot === null ? "Todos os saves foram excluídos." : "Save selecionado excluído.");
+      reportSave(request.slot === null ? "Todos os saves foram excluídos." : "Save selecionado excluído.", false, "success");
     } catch (error) {
       reportSave(`Exclusão não realizada: ${error.message}`, true);
     } finally {
@@ -219,7 +230,7 @@ async function init() {
     hasSave = data !== null;
     storageReady = true;
     await refreshSlots(data);
-    reportSave(hasSave ? "Save local disponível. Será restaurado ao iniciar." : "Nenhum save local adicional. Salve no jogo e clique no disquete.");
+    reportSave(hasSave ? "Save local disponível. Será restaurado ao iniciar." : "Nenhum save local adicional. Salve no jogo e clique no disquete.", false, hasSave ? "success" : "neutral");
     updateSaveControls();
   }
 
@@ -230,7 +241,7 @@ async function init() {
     pull: async key => {
       try {
         const data = await readSave(key);
-        reportSave(data ? "Save local lido pelo emulador. Use Load Game no Arena." : "Nenhum save local adicional.");
+        reportSave(data ? "Save local lido pelo emulador. Use Load Game no Arena." : "Nenhum save local adicional.", false, data ? "success" : "neutral");
         return data;
       } catch (error) {
         reportSave(`Falha ao restaurar: ${error.message}`, true);
@@ -241,7 +252,7 @@ async function init() {
       try {
         await writeSave(key, data);
         hasSave = true;
-        reportSave(`Save local gravado às ${new Date().toLocaleTimeString("pt-BR")}.`);
+        reportSave(`Save local gravado às ${new Date().toLocaleTimeString("pt-BR")}.`, false, "success");
         updateSaveControls();
       } catch (error) {
         reportSave(`Falha ao gravar: ${error.message}. Não feche a página; tente novamente.`, true);
@@ -256,7 +267,7 @@ async function init() {
         await deleteSave(key);
         hasSave = false;
         if (!started) await refreshSlots(null);
-        reportSave("Save local excluído.");
+        reportSave("Save local excluído.", false, "success");
         updateSaveControls();
       } catch (error) {
         reportSave(`Save não excluído: ${error.message}`, true);
@@ -280,7 +291,7 @@ async function init() {
       link.click();
       link.remove();
       setTimeout(() => URL.revokeObjectURL(url), 30000);
-      reportSave("Backup gerado a partir do último save local gravado.");
+      reportSave("Backup gerado a partir do último save local gravado.", false, "success");
     } catch (error) {
       reportSave(`Falha ao exportar: ${error.message}`, true);
     } finally {
@@ -308,7 +319,7 @@ async function init() {
       await writeSave(SAVE_KEY, data);
       hasSave = true;
       await refreshSlots(data);
-      reportSave("Backup importado. Inicie o Arena e escolha Load Game.");
+      reportSave("Backup importado. Inicie o Arena e escolha Load Game.", false, "success");
     } catch (error) {
       reportSave(`Importação não realizada: ${error.message}`, true);
     } finally {
@@ -321,7 +332,7 @@ async function init() {
   storageButton.addEventListener("click", async () => {
     try {
       const granted = await navigator.storage.persist();
-      reportSave(granted ? "Armazenamento persistente autorizado. Mantenha backups." : "O navegador não concedeu retenção persistente. Mantenha backups.");
+      reportSave(granted ? "Armazenamento persistente autorizado. Mantenha backups." : "O navegador não concedeu retenção persistente. Mantenha backups.", false, granted ? "success" : "warning");
     } catch (error) {
       reportSave(`Não foi possível solicitar retenção: ${error.message}`, true);
     }
@@ -346,7 +357,7 @@ async function init() {
   startButton.addEventListener("click", async () => {
     if (started || busy || !storageReady) return;
     if (typeof window.Dos !== "function") {
-      status.textContent = "Biblioteca js-dos indisponível.";
+      reportEmulator("error", "Falha no carregamento", "Biblioteca js-dos indisponível.");
       return;
     }
 
@@ -355,7 +366,7 @@ async function init() {
     updateSaveControls();
     renderer.disabled = true;
     capture.disabled = true;
-    status.textContent = "Carregando TES: Arena...";
+    reportEmulator("loading", "Carregando TES: Arena...", "Inicializando o emulador. Aguarde.");
 
     try {
       releaseLock = await acquireSaveLock();
@@ -381,27 +392,27 @@ async function init() {
 
         onEvent: (event, commandInterface) => {
           console.info("[Cloudme] evento js-dos:", event);
-          if (event === "emu-ready") status.textContent = "Motor carregado. Iniciando Arena...";
+          if (event === "emu-ready") reportEmulator("loading", "Carregando TES: Arena...", "Motor carregado. Iniciando Arena...");
           if (event === "ci-ready") {
             keyboard.resetKeys();
 
             ci = commandInterface;
             if (keyboardButton) keyboardButton.disabled = false;
             clearTimeout(loadingTimer);
-            status.textContent = "DOSBox-X iniciado.";
+            reportEmulator("success", "Emulador em execução", "DOSBox-X iniciado.");
             fullscreenButton.disabled = false;
             updateDiagnostics();
           }
         },
       });
       loadingTimer = setTimeout(() => {
-        if (!ci) status.textContent = "O jogo está demorando para iniciar. Aguarde o carregamento; se o player mostrar um erro, recarregue a página e tente novamente. Seus saves já gravados serão preservados.";
+        if (!ci) reportEmulator("warning", "Carregamento demorado", "O jogo está demorando para iniciar. Aguarde o carregamento; se o player mostrar um erro, recarregue a página e tente novamente. Seus saves já gravados serão preservados.");
       }, 45000);
       if (ci) clearTimeout(loadingTimer);
       updateDiagnostics();
     } catch (error) {
       clearTimeout(loadingTimer);
-      status.textContent = `Erro: ${error.message}`;
+      reportEmulator("error", "Falha no carregamento", `Erro: ${error.message}`);
       console.error(error);
 
       renderer.disabled = false;
@@ -453,9 +464,9 @@ async function init() {
 
   // O carregamento assíncrono exibe erros em vez de deixar a página parada.
   try {
-    status.textContent = "Preparando isolamento do navegador...";
+    reportEmulator("loading", "Preparando emulador", "Preparando isolamento do navegador...");
     if (await prepareIsolation()) return;
-    status.textContent = "Carregando biblioteca js-dos...";
+    reportEmulator("loading", "Preparando emulador", "Carregando biblioteca js-dos...");
     // Permite exportar/importar mesmo se a CDN estiver indisponível.
     try { await refreshSaveStatus(); }
     catch (error) {
@@ -465,12 +476,11 @@ async function init() {
     updateDiagnostics();
     runtimeReady = true;
     updateSaveControls();
-    status.textContent = window.crossOriginIsolated
-      ? "Pronto para iniciar TES: Arena."
-      : "Pronto para iniciar (sem isolamento; confira o diagnóstico).";
-    if (!storageReady) status.textContent = "Inicialização bloqueada: armazenamento local indisponível. Verifique as permissões do navegador e recarregue sem excluir os dados do site.";
+    reportEmulator(window.crossOriginIsolated ? "success" : "warning", "Pronto para iniciar",
+      window.crossOriginIsolated ? "O emulador está disponível." : "Pronto para iniciar (sem isolamento; confira o diagnóstico).");
+    if (!storageReady) reportEmulator("error", "Inicialização bloqueada", "Inicialização bloqueada: armazenamento local indisponível. Verifique as permissões do navegador e recarregue sem excluir os dados do site.");
   } catch (error) {
-    status.textContent = `Erro na inicialização: ${error.message}`;
+    reportEmulator("error", "Falha no carregamento", `Erro na inicialização: ${error.message}`);
     console.error(error);
   }
 }

@@ -98,12 +98,14 @@
         <aside class="arena-status arena-panel" aria-labelledby="status-title">
           <p class="arena-eyebrow">PAINEL DE INFORMAÇÕES</p>
           <h2 id="status-title">Status e avisos</h2>
-          <div class="arena-message">
-            <h3><span class="arena-dot" aria-hidden="true"></span> Emulador</h3>
+          <div class="arena-message" id="emulator-feedback" data-state="loading">
+            <h3><span class="arena-status-icon" aria-hidden="true"></span> Emulador</h3>
+            <p class="arena-state-label" id="app-state-label" aria-hidden="true">Inicializando...</p>
             <p id="app-status" role="status">Inicializando... Se esta mensagem não mudar, recarregue a página.</p>
+            <div class="arena-loading-track" aria-hidden="true"><span></span></div>
           </div>
-          <div class="arena-message">
-            <h3><span class="arena-dot" aria-hidden="true"></span> Armazenamento</h3>
+          <div class="arena-message" id="storage-feedback" data-state="loading">
+            <h3><span class="arena-status-icon" aria-hidden="true"></span> Armazenamento</h3>
             <p id="save-status" role="status" aria-live="polite">Verificando armazenamento local...</p>
           </div>
           <div class="arena-notice"><strong>Seu progresso fica aqui.</strong><p>Limpar os dados do site pode apagar suas partidas. Mantenha backups.</p></div>
