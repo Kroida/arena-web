@@ -429,9 +429,24 @@ async function init() {
     diagnostics.textContent = `DOSBox-X | ${renderer.value} | isolamento: ${window.crossOriginIsolated ? "ativo" : "inativo"} | runtime: ${runtimeBase ?? "pendente"} | versão: ${versions}`;
   }
 
-  // Captura eventos antes do processamento padrão do js-dos.
-  window.addEventListener("keydown", keyboard.handleKeyboard, true);
-  window.addEventListener("keyup", keyboard.handleKeyboard, true);
+  // Abre o modal sem deixar teclas do jogo presas.
+  const controlsDialog = document.querySelector("#controls-dialog");
+  document.querySelector("#open-controls")?.addEventListener("click", () => {
+    if (!controlsDialog || controlsDialog.open) return;
+    keyboard.resetKeys();
+    controlsDialog.showModal();
+  });
+
+  // Mantém as teclas do modal fora do emulador, sem bloquear os comandos nativos do diálogo.
+  function handlePageKeyboard(event) {
+    if (controlsDialog?.open) {
+      event.stopImmediatePropagation();
+      return;
+    }
+    keyboard.handleKeyboard(event);
+  }
+  window.addEventListener("keydown", handlePageKeyboard, true);
+  window.addEventListener("keyup", handlePageKeyboard, true);
 
   // Evita teclas presas quando o navegador perde o foco.
   window.addEventListener("blur", keyboard.resetKeys);

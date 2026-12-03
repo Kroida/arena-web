@@ -91,6 +91,9 @@
             <div><dt><kbd>F6</kbd></dt><dd>Quick Save durante a sessão.</dd></div>
             <div><dt><kbd>F7</kbd></dt><dd>Quick Load durante a sessão.</dd></div>
           </dl>
+          <button class="arena-button arena-controls-open" id="open-controls" type="button" aria-haspopup="dialog" aria-controls="controls-dialog">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 9h.01M11 9h.01M15 9h.01M19 9h.01M7 12h.01M11 12h.01M15 12h.01M8 15h8"/></svg> Ver controles
+          </button>
         </aside>
         <aside class="arena-status arena-panel" aria-labelledby="status-title">
           <p class="arena-eyebrow">PAINEL DE INFORMAÇÕES</p>
@@ -110,6 +113,71 @@
           </details>
         </aside>
       </div>
+      <dialog class="arena-controls-dialog" id="controls-dialog" aria-labelledby="controls-title" aria-describedby="controls-description">
+        <header class="arena-controls-header">
+          <div>
+            <p class="arena-eyebrow">ARENA WEB</p>
+            <h2 id="controls-title">Controles do jogo</h2>
+            <p class="arena-muted" id="controls-description">Teclas do layout personalizado no modo jogo.</p>
+          </div>
+          <form method="dialog">
+            <button class="arena-button arena-controls-close" type="submit" aria-label="Fechar controles" autofocus>✕</button>
+          </form>
+        </header>
+        <div class="arena-controls-grid">
+            <section class="arena-controls-group">
+              <h3>Movimentação</h3>
+              <dl class="arena-controls-list">
+                <div><dt><kbd>W</kbd></dt><dd>Avançar</dd></div>
+                <div><dt><kbd>S</kbd></dt><dd>Recuar</dd></div>
+                <div><dt><kbd>Q / E</kbd></dt><dd>Girar à esquerda / direita</dd></div>
+                <div><dt><kbd>A / D</kbd></dt><dd>Deslocar lateralmente</dd></div>
+                <div><dt><kbd>V</kbd></dt><dd>Saltar no lugar</dd></div>
+                <div><dt><kbd>Espaço</kbd></dt><dd>Salto longo</dd></div>
+              </dl>
+            </section>
+            <section class="arena-controls-group">
+              <h3>Combate e interação</h3>
+              <dl class="arena-controls-list">
+                <div><dt><kbd>F</kbd></dt><dd>Sacar ou guardar arma</dd></div>
+                <div><dt><kbd>Botão direito</kbd></dt><dd>Atacar com a arma (arrastar o mouse)</dd></div>
+                <div><dt><kbd>G</kbd></dt><dd>Usar objeto</dd></div>
+                <div><dt><kbd>C</kbd></dt><dd>Selecionar magia</dd></div>
+                <div><dt><kbd>2</kbd></dt><dd>Repetir a última magia</dd></div>
+                <div><dt><kbd>Z</kbd></dt><dd>Roubar / arrombar</dd></div>
+                <div><dt><kbd>X</kbd></dt><dd>Largar item no inventário</dd></div>
+                <div><dt><kbd>R</kbd></dt><dd>Descansar / acampar</dd></div>
+              </dl>
+            </section>
+            <section class="arena-controls-group">
+              <h3>Personagem e mapas</h3>
+              <dl class="arena-controls-list">
+                <div><dt><kbd>Tab / F1</kbd></dt><dd>Ficha e inventário</dd></div>
+                <div><dt><kbd>T</kbd></dt><dd>Estado do personagem</dd></div>
+                <div><dt><kbd>M / `</kbd></dt><dd>Mapa local</dd></div>
+                <div><dt><kbd>O</kbd></dt><dd>Mapa continental</dd></div>
+                <div><dt><kbd>L</kbd></dt><dd>Diário (tecla original)</dd></div>
+                <div><dt><kbd>J</kbd></dt><dd>Envia K; função a validar</dd></div>
+                <div><dt><kbd>F2</kbd></dt><dd>Coordenadas do personagem</dd></div>
+              </dl>
+            </section>
+            <section class="arena-controls-group">
+              <h3>Emulador e atalhos</h3>
+              <dl class="arena-controls-list">
+                <div><dt><kbd>F9</kbd></dt><dd>Alternar jogo e digitação</dd></div>
+                <div><dt><kbd>Ctrl esquerdo</kbd></dt><dd>Digitação temporária</dd></div>
+                <div><dt><kbd>Backspace</kbd></dt><dd>Menu do jogo; apagar na digitação</dd></div>
+                <div><dt><kbd>Esc</kbd></dt><dd>Liberar captura do mouse</dd></div>
+                <div><dt><kbd>F6 / F7</kbd></dt><dd>Quick Save / Quick Load da sessão</dd></div>
+                <div><dt><kbd>F3</kbd></dt><dd>Alternar efeito visual de dano</dd></div>
+                <div><dt><kbd>F4</kbd></dt><dd>Alternar pixelização das mensagens</dd></div>
+                <div><dt><kbd>F8</kbd></dt><dd>Mostrar / ocultar bússola</dd></div>
+                <div><dt><kbd>Shift</kbd></dt><dd>Modificador original</dd></div>
+              </dl>
+            </section>
+        </div>
+        <p class="arena-muted">Para digitar nomes, pressione F9 e depois F9 novamente para voltar ao jogo. Os estados rápidos não substituem o salvamento pelo disquete.</p>
+      </dialog>
       <footer class="arena-footer"><span>Arena Web</span></footer>
     </main>
   </body>
