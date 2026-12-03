@@ -238,3 +238,24 @@ body.arena-page {
 @media (prefers-reduced-motion: reduce) {
     .arena-page .arena-status-icon, .arena-page .arena-loading-track span { animation: none !important; }
 }
+
+/* Aviso temporário de F9, sem capturar o mouse ou o teclado. */
+.arena-page .arena-mode-notice {
+    position: fixed;
+    inset: 24px 0 auto;
+    width: max-content;
+    max-width: calc(100% - 32px);
+    margin: 0 auto;
+    padding: 12px 18px;
+    box-sizing: border-box;
+    background: #292929;
+    border: 1px solid #505050;
+    border-radius: 3px;
+    box-shadow: 0 3px 12px #0006;
+    color: #fff;
+    font: 400 14px/1.4 system-ui, sans-serif;
+    text-align: center;
+    pointer-events: none;
+    z-index: 2147483647;
+}
+.arena-page .arena-mode-notice[hidden] { display: none; }

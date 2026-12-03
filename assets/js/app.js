@@ -448,13 +448,40 @@ async function init() {
     controlsDialog.showModal();
   });
 
+  const modeNotice = document.querySelector("#keyboard-mode-notice");
+  let modeNoticeTimer;
+
+  // Mostra o aviso na camada superior, inclusive quando o player está em tela cheia.
+  function showKeyboardModeNotice(typing) {
+    if (!modeNotice) return;
+    clearTimeout(modeNoticeTimer);
+    if (typeof modeNotice.hidePopover === "function") modeNotice.hidePopover();
+    // Fallback para navegadores sem suporte a popover.
+    if (typeof modeNotice.showPopover !== "function") {
+      (document.fullscreenElement || document.body).append(modeNotice);
+    }
+    modeNotice.textContent = typing
+      ? "Modo digitação ativado — pressione F9 para voltar ao jogo."
+      : "Modo jogo ativado — pressione F9 para digitar.";
+    modeNotice.hidden = false;
+    if (typeof modeNotice.showPopover === "function") modeNotice.showPopover();
+    modeNoticeTimer = setTimeout(() => {
+      if (typeof modeNotice.hidePopover === "function") modeNotice.hidePopover();
+      modeNotice.hidden = true;
+    }, 2000);
+  }
+
   // Mantém as teclas do modal fora do emulador, sem bloquear os comandos nativos do diálogo.
   function handlePageKeyboard(event) {
     if (controlsDialog?.open) {
       event.stopImmediatePropagation();
       return;
     }
+    const wasTyping = keyboard.isTyping();
     keyboard.handleKeyboard(event);
+    if (event.code === "F9" && event.type === "keydown" && !event.repeat && wasTyping !== keyboard.isTyping()) {
+      showKeyboardModeNotice(keyboard.isTyping());
+    }
   }
   window.addEventListener("keydown", handlePageKeyboard, true);
   window.addEventListener("keyup", handlePageKeyboard, true);
