@@ -1,108 +1,98 @@
-# Cloudme — Arena Web
+# Arena Web
 
-Aplicação web destinada ao acesso público para executar **The Elder Scrolls: Arena** no navegador, com controles personalizados e salvamentos locais. Sem login, sincronização ou armazenamento na nuvem.
+**The Elder Scrolls: Arena no navegador.** Projeto independente de emulação de um RPG clássico, com controles personalizados, manuais originais e salvamentos locais. Não possui vínculo oficial com a Bethesda ou a ZeniMax.
 
-**Estado do projeto:** Fase 4 — preparação para distribuição. Persistência local manual, recuperação e backups validados pelo usuário na Fase 3. Publicação ainda pendente.
+**Estado:** Fase 05, Sprint S05 — documentação e preparação da release. Publicação ainda pendente.
 
-## Tecnologias
+## Contexto
 
-| Tecnologia | Responsabilidade |
-| --- | --- |
-| HTML, CSS e JavaScript | Interface e integração |
-| js-dos v8 + DOSBox-X | Emulação DOS via WebAssembly |
-| Service Worker | Isolamento entre origens (COOP/COEP) |
-| IndexedDB | Armazenamento local das alterações do sistema de arquivos |
-| Git e GitHub | Versionamento |
-| GitHub Pages | Hospedagem estática planejada |
+O Arena Web entrega os arquivos estáticos do jogo e executa o DOSBox-X no próprio navegador via WebAssembly. Não há backend próprio, login, banco de dados remoto ou sincronização em nuvem. O progresso pertence à origem e ao perfil do navegador; backups podem ser transportados manualmente.
 
-Sem backend próprio, banco de dados servidor, npm ou compilação local do emulador. A experiência com Em-DOSBox foi descontinuada.
+## Funcionalidades
+
+- Execução do Arena com js-dos 8.5.4 e emulators 8.5.3, hospedados localmente.
+- Canvas 2D ou WebGL, proporção 4:3, captura do mouse e tela cheia.
+- Controles personalizados e modo de digitação alternado por F9.
+- Modal de controles, manuais originais e painel de status e avisos.
+- Salvamentos manuais no IndexedDB, exportação, importação e exclusão de slots com confirmação.
+- Bundle baseado na instalação limpa da Steam, acrescido de ReFonted e Sound Patch.
 
 ## Executar localmente
 
-Requisitos: Python 3, navegador com suporte a WebAssembly e Service Worker, runtime local instalado em `vendor/js-dos-8.5.4/` e bundle limpo em `private-game/arena.jsdos`. Para preparar o runtime em desenvolvimento, execute `py scripts/setup_runtime.py` (requer Node.js/npm). O jogador não precisa instalar ferramentas.
+Requisitos de desenvolvimento: Python 3, navegador moderno com WebAssembly, IndexedDB e Service Worker. O runtime local e o bundle devem estar presentes. Se o runtime estiver ausente, `py scripts/setup_runtime.py` prepara as versões fixadas (requer Node.js/npm e acesso ao registro npm). A execução do site não requer Node.js.
 
-Na raiz do projeto, pelo PowerShell:
+No PowerShell, na raiz do projeto:
 
 ```powershell
 py -m http.server 5500
 ```
 
-Abra <http://localhost:5500/>. Aguarde a preparação do isolamento (pode ocorrer uma recarga automática), escolha a renderização e a captura do mouse e clique em **Iniciar TES: Arena**.
+Abra <http://localhost:5500/>. Aguarde a preparação do emulador, que pode incluir uma recarga automática para isolamento. Escolha a renderização e a captura do mouse; clique em **Iniciar TES: Arena**. Para encerrar o servidor, use `Ctrl+C` no terminal.
 
-A configuração inicial é DOSBox-X, Canvas 2D, proporção 4:3 e captura do mouse desmarcada. Para alterar as opções após iniciar, recarregue a página. O botão **Tela cheia** fica disponível quando o emulador estiver pronto.
+Use sempre o mesmo endereço e perfil para recuperar seus saves. Uma porta diferente cria outra origem de armazenamento. Para testar em ambiente limpo sem apagar partidas, use outra porta.
 
-Para encerrar o servidor, pressione `Ctrl+C` no terminal.
+## Como jogar
 
-## Estrutura
-
-```text
-arena_web/
-├── assets/
-│   ├── css/style.css
-│   └── js/
-│       ├── app.js
-│       └── save-manager.js
-├── docs/
-│   ├── FASE-2.md
-│   └── FASE-3.md
-├── tests/
-├── arena-bundle/           # preparação local do jogo; ignorada
-├── private-game/
-│   └── arena.jsdos         # bundle limpo; atualmente ignorado
-├── coi-sw.js
-├── index.html
-├── .gitignore
-├── .nojekyll
-└── README.md
-```
-
-## Controles
-
-| Tecla | Ação configurada |
+| Comando | Ação |
 | --- | --- |
 | W / S | Avançar / recuar |
-| A / D | Deslocamento lateral |
 | Q / E | Girar à esquerda / direita |
-| F / G | Sacar/guardar arma / usar item |
-| R / T | Descansar / status |
-| C / 2 | Lançar / repetir magia |
-| Z / X | Furtar / soltar item |
-| V / Espaço | Pulo vertical / longo |
-| J / M / O | Diário / mapa local / mapa mundial |
-| Tab | Ficha do personagem |
-| Backspace | Envia Esc ao jogo |
-| Ctrl esquerdo (segurar) | Digitação normal; Backspace apaga caracteres |
+| A / D | Deslocar lateralmente |
+| F | Sacar ou guardar arma |
+| Botão direito + arrastar mouse | Atacar |
+| F9 | Alternar jogo e digitação |
+| Ctrl esquerdo (segurar) | Digitação temporária |
+| Backspace | Esc no modo jogo; apagar no modo digitação |
+| Esc | Liberar captura do mouse (ou sair da tela cheia, conforme navegador) |
 
-Os atalhos F1, F2, F3, F4 e F8 permanecem mapeados aos códigos originais. F6 e F7 não são interceptados pelo remapeamento personalizado e ficam sob responsabilidade do player. O Esc físico pode liberar a captura do mouse ou sair da tela cheia por regras de segurança do navegador.
+A lista completa está no botão **Ver controles** e no [guia de utilização](docs/GUIA-USUARIO.md).
 
 ## Salvamentos
 
-1. Salve a partida dentro do Arena (Save Game).
-2. Em modo janela, clique no ícone de disquete da barra lateral do js-dos. Aguarde a confirmação de gravação local.
-3. Feche e reabra a página usando o mesmo endereço e perfil do navegador. Inicie o jogo e escolha **Load Game**.
-4. Use **Exportar backup** para baixar o último delta gravado. Use **Importar backup** antes de iniciar o emulador para restaurar um arquivo `.cloudme-save` da mesma versão do jogo.
+1. Salve pelo menu original **Save Game** do Arena.
+2. Em modo janela, clique no disquete do js-dos e aguarde a confirmação de gravação local.
+3. Reabra o jogo na mesma origem e escolha **Load Game**.
+4. Exporte backups regularmente; importe-os antes de iniciar uma sessão.
 
-F6/F7 são atalhos de estado rápido do DOSBox-X, não substitutos garantidos do disquete para persistência entre sessões. O botão redundante “Salvar no navegador” não foi reintroduzido. O salvamento automático periódico está desativado até ser validado com o jogo real. **Proteger armazenamento** solicita retenção persistente ao navegador; não impede exclusão manual. Não limpe dados do site sem backup. Evite abrir várias sessões no mesmo perfil.
-
-O bundle inicial foi limpo na Fase 4. Consulte [Fase 3](docs/FASE-3.md) para detalhes sobre persistência e backups.
-
-## Publicação e privacidade
-
-O projeto é estático e foi pensado para GitHub Pages, mantendo um único repositório. Não publique antes de confirmar as permissões de redistribuição e tratar os dados pessoais encontrados no histórico Git. O bundle limpo está atualmente ignorado pelo Git; não inclua a pasta de preparação. O `.gitignore` não elimina conteúdo de commits anteriores. Execute `py scripts/validate_distribution.py` para validar os arquivos no próprio projeto. Consulte [Fase 4 — Etapa 6](docs/FASE-4-ETAPA-6.md).
-
-## Roadmap
-
-1. Arquitetura e configuração do ambiente.
-2. Emulação e integração do jogo — versão jogável.
-3. Persistência e salvamentos locais.
-4. Preparação para distribuição pública.
-5. Interface, testes e publicação.
+F6/F7 são estados rápidos da sessão, não persistência garantida. O salvamento automático está desativado. Excluir um slot ou todos os saves exige confirmação e está disponível antes de iniciar o emulador, com suporte a Web Locks. A proteção de armazenamento é opcional e não substitui backups.
 
 ## Documentação
 
-- [Fase 2 — Emulação e integração](docs/FASE-2.md)
-- [Fase 3 — Persistência local](docs/FASE-3.md)
-- [js-dos — Player API](https://js-dos.com/player-api.html)
-- [js-dos — Save/Load](https://js-dos.com/save-load-game-progress.html)
+- [Guia do usuário](docs/GUIA-USUARIO.md)
+- [Arquitetura e manutenção](docs/ARQUITETURA.md)
+- [Validação e preparação da publicação](docs/PUBLICACAO.md)
+- [Manual original](docs/arena/Manual.pdf)
+- [Player Guide](docs/arena/Player%20Guide.pdf)
+- [Quick Reference Card](docs/arena/Quick%20Reference%20Card.pdf)
+- [Arena Codex Scientia](docs/arena/Arena%20Codex%20Scientia.pdf)
+
+## Testes
+
+```powershell
+node --test tests/*.test.mjs
+py scripts/validate_distribution.py
+```
+
+O primeiro comando exige Node.js e executa os testes unitários; o segundo valida os arquivos de distribuição, incluindo o runtime e o bundle. Os testes de integração em `tests/test_saves.py` utilizam Playwright com player simulado e exigem ambiente Python/Chromium preparado. Eles não substituem testes reais no jogo.
+
+## Roadmap
+
+1. Arquitetura e configuração do ambiente — concluída.
+2. Emulação e integração do jogo — concluída.
+3. Persistência e salvamentos locais — concluída.
+4. Preparação para distribuição pública — encerrada funcionalmente, com ressalvas.
+5. Interface, testes e publicação — em andamento.
+
+## Créditos e direitos
+
+The Elder Scrolls: Arena pertence aos respectivos titulares de direitos. A distribuição gratuita do jogo não implica autorização automática para redistribuição. A aplicação usa js-dos, DOSBox-X e emulators; consulte os projetos e os avisos de licença do runtime. Os mods ReFonted (ArtInPinkerton) e Sound Patch (Corsafire1) mantêm seus próprios direitos e condições.
+
+- [TES: Arena — Bethesda](https://elderscrolls.bethesda.net/en-US/arena)
+- [js-dos](https://github.com/caiiiycuk/js-dos)
+- [DOSBox-X](https://github.com/joncampbell123/dosbox-x)
+- [TES Arena ReFonted](https://www.nexusmods.com/tesarena/mods/5)
+- [Sound Patch](https://www.nexusmods.com/tesarena/mods/15)
 - [Heyming DOS Player — referência arquitetural](https://joeheyming.github.io/dos/)
 - [COI Service Worker — referência conceitual](https://github.com/gzuidhof/coi-serviceworker)
+
+**Publicação bloqueada até revisão:** autorizações de redistribuição do jogo, mods, manuais e runtime; histórico Git com dados pessoais; inclusão deliberada do bundle limpo. Não há licença nova definida para o código próprio nesta etapa. Consulte [PUBLICACAO.md](docs/PUBLICACAO.md).
