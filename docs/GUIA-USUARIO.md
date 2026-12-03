@@ -11,7 +11,7 @@ O botão **Tela cheia** fica disponível após a inicialização. Esc pode liber
 
 ## Controles
 
-O layout abaixo corresponde ao modal da aplicação e ao remapeamento atual. As teclas não listadas continuam sujeitas ao comportamento do emulador/jogo.
+Os comandos abaixo correspondem ao modo jogo e podem ser consultados no botão **Ver controles**. As teclas não listadas continuam sujeitas ao comportamento do emulador/jogo.
 
 | Tecla | Função |
 | --- | --- |
@@ -40,7 +40,7 @@ O layout abaixo corresponde ao modal da aplicação e ao remapeamento atual. As 
 | Backspace | Esc no modo jogo; apagar no modo digitação |
 | Esc | Liberar captura do mouse |
 
-Para escrever nomes, pressione F9, digite, e pressione F9 novamente. O modo digitação restaura letras, números e caracteres mapeados; não é um editor de texto externo ao jogo. Os comandos originais podem diferir dos personalizados. A tecla J foi retirada do modal, mas seu mapeamento existente não foi alterado.
+Para escrever nomes, pressione F9, digite, e pressione F9 novamente. O modo digitação restaura letras, números e caracteres mapeados; não é um editor de texto externo ao jogo. Os comandos originais podem diferir dos personalizados. 
 
 ## Salvar e recuperar
 
@@ -71,9 +71,9 @@ Cancelar uma exclusão não altera os dados. A exclusão requer Web Locks; se in
 | Sintoma | Orientação |
 | --- | --- |
 | Não inicia | Consulte Status e avisos e Diagnóstico técnico. Recarregue sem limpar os dados do site. |
-| Não há música | Confira o áudio do navegador e do player. A configuração atual usa Sound Blaster FM. |
+| Não há música | Confira o áudio do navegador e do player. Confira também se o volume não está desativado. |
 | Save desapareceu | Confira a origem e o perfil, e se houve confirmação após clicar no disquete. |
-| Save congela | Não exclua os dados. Preserve o backup existente e teste separadamente com uma nova partida. |
+| Save congela | Preserve seus backups e teste separadamente com uma nova partida. |
 | Aviso de retenção negada | Continue usando o disquete e mantenha backups externos. |
 | Teclas digitam comandos | Pressione F9 para ativar digitação. |
 | Exclusão desabilitada | Persista a partida, recarregue antes de iniciar e verifique o suporte do navegador. |

@@ -1,10 +1,10 @@
-# Arquitetura e manutenção — Arena Web
+# Arquitetura e manutenção
 
-## Contexto e requisitos
+## Visão geral
 
-Aplicação estática, emulação no cliente, sem autenticação e sem backend próprio. O jogo é entregue em um bundle; o player executa DOSBox-X via WebAssembly. O ambiente de execução requer navegador compatível, origem HTTP local ou HTTPS e recursos de armazenamento local. O site foi planejado para GitHub Pages, em um único repositório.
+Arena Web é uma aplicação estática. O servidor fornece a interface, o runtime e o bundle do jogo; o navegador executa o DOSBox-X via WebAssembly. Não há processamento remoto do jogo ou banco de dados remoto de partidas.
 
-## Estrutura
+## Estrutura do projeto
 
 ```text
 arena_web/
@@ -17,90 +17,93 @@ arena_web/
 │       ├── save-manager.js
 │       ├── save-slots.js
 │       └── startup-checks.js
-├── arena-bundle/               # origem de preparação, ignorada pelo Git
+├── arena-bundle/
 │   ├── .jsdos/
 │   └── ARENA/
-├── private-game/arena.jsdos    # bundle executável, atualmente ignorado
-├── vendor/js-dos-8.5.4/        # runtime versionado
-├── docs/arena/                 # manuais originais
+├── private-game/arena.jsdos
+├── vendor/js-dos-8.5.4/
+├── docs/arena/
 ├── scripts/
 ├── tests/
 ├── index.html
 ├── coi-sw.js
-├── .gitignore
 └── .nojekyll
 ```
 
-## Responsabilidades
+## Componentes
 
 | Componente | Responsabilidade |
 | --- | --- |
-| `index.html` / `style.css` | Interface, controles, manuais, modal, avisos |
-| `app.js` | Inicialização, integração com player, eventos, status e interface de saves |
-| `keyboard-controls.js` | Mapeamento de teclas e alternância F9; liberação de teclas em troca de modo e foco |
-| `save-manager.js` | Transações IndexedDB, validação e formato dos backups, Web Locks |
-| `save-slots.js` | Leitura do índice NAMES.DAT e remoção de arquivos por slot |
-| `startup-checks.js` | Verificação HTTP do bundle com timeout |
-| `coi-sw.js` | Cabeçalhos COOP/COEP para requisições locais no escopo; revalidação da aplicação |
-| `vendor/` | js-dos 8.5.4 e emulators 8.5.3, manifesto de integridade |
+| `index.html` e `style.css` | Interface, layout responsivo, controles e avisos |
+| `app.js` | Inicialização, integração com o player e coordenação da interface |
+| `keyboard-controls.js` | Mapeamento de teclado, modos de jogo e digitação e liberação de teclas |
+| `save-manager.js` | Armazenamento, transações IndexedDB, backups e Web Locks |
+| `save-slots.js` | Leitura do índice de partidas e exclusão por slot |
+| `startup-checks.js` | Verificação de disponibilidade do bundle com timeout |
+| `coi-sw.js` | Cabeçalhos COOP/COEP e revalidação HTTP |
+| `arena-bundle/` | Arquivos de origem para preparação do bundle |
+| `private-game/arena.jsdos` | Pacote executável carregado pelo player |
+| `vendor/` | Runtime local e manifesto de integridade |
 
-## Fluxos
+## Inicialização
 
-### Inicialização
+```mermaid
+flowchart TD
+    A[index.html] --> B[app.js]
+    B --> C[Preparar isolamento]
+    C --> D[Consultar armazenamento]
+    D --> E[Carregar runtime]
+    E --> F[Verificar bundle]
+    F --> G[Inicializar DOSBox-X]
+    G --> H[Evento ci-ready]
+```
 
-`index.html` → `app.js` → isolamento por Service Worker → leitura do armazenamento → carregamento do runtime local → verificação do bundle → `Dos()` → evento `ci-ready`.
+A aplicação utiliza URLs relativas, permitindo hospedagem em subdiretórios. A renderização e a captura do mouse são selecionadas antes de iniciar o player. O indicador de carregamento é indeterminado. O runtime é carregado localmente a partir de `vendor/js-dos-8.5.4/`.
 
-O player usa backend `dosboxX`, worker, proporção 4:3 e imagem pixelada. Renderização e captura são escolhidas antes da inicialização. A aplicação usa URLs relativas para suportar subdiretórios. A barra de carregamento é indeterminada.
+## Persistência
 
-### Persistência
-
-`Save Game` → arquivos virtuais → disquete do player → `fsChanges.push()` → IndexedDB. Na sessão seguinte, `fsChanges.pull()` recupera o delta e o jogador usa Load Game. `autoSave` está desativado.
+O Arena grava os arquivos de partida no sistema de arquivos virtual. O botão de disquete do js-dos solicita a persistência das alterações. A aplicação recebe o delta por `fsChanges.push()` e o grava no IndexedDB. Na inicialização seguinte, `fsChanges.pull()` entrega as alterações armazenadas ao emulador.
 
 | Propriedade | Valor |
 | --- | --- |
-| Banco | `cloudme-heyming-saves` |
+| Banco IndexedDB | `cloudme-heyming-saves` |
 | Object store | `changes` |
 | Chave | `arena-dosbox-x-v1.changes` |
-| Formato do backup | `cloudme-backup-v1` |
-| Extensão | `.cloudme-save` |
+| Formato de backup | `cloudme-backup-v1` |
+| Extensão de backup | `.cloudme-save` |
 | Limite do delta | 128 MiB |
 
-O backup inclui metadados de formato, identificação do bundle e verificação SHA-256. A validação estrutural do ZIP não garante compatibilidade semântica entre versões de jogo. O identificador do formato foi mantido após a reinstalação; não deve ser interpretado como hash atualizado do bundle. Web Locks auxilia na coordenação de sessões quando suportado. A exclusão exige suporte a Web Locks, confirmação e emulador ainda não iniciado.
+O backup contém os bytes do delta e metadados para validação de formato e integridade SHA-256. O identificador de bundle presente no formato é uma constante da aplicação, não um hash calculado a cada execução. A validação não garante compatibilidade semântica com outras versões do jogo.
 
-### Exclusão
+Web Locks coordena operações concorrentes quando disponível. A exclusão de partidas exige suporte a essa API e deve ocorrer antes da inicialização do emulador. O índice `NAMES.DAT` identifica os dez slots; a exclusão individual remove entradas do slot selecionado e atualiza seu nome. A exclusão coletiva também remove arquivos de trabalho `.64`.
 
-Os dez slots são identificados pelo `NAMES.DAT`. A exclusão individual modifica o índice e remove entradas do slot selecionado. A exclusão coletiva inclui arquivos de trabalho `.64`. O delta é reconstruído e gravado em transação; uma mudança concorrente no snapshot exige nova confirmação.
+O salvamento automático está desativado. Os estados rápidos do emulador não substituem a persistência dos arquivos de partida.
 
-## Configurações de emulação
+## Configuração do emulador
 
-Auditoria do `arena_web(6).zip` em 03/12/2026:
+A configuração efetiva fica em `.jsdos/dosbox.conf`, **dentro de `private-game/arena.jsdos`**. O mapeamento DOSBox fica em `.jsdos/mapper.txt` no mesmo pacote. A aplicação complementa o mapeamento por JavaScript e utiliza proporção 4:3 e renderização pixelada.
 
-| Parâmetro | Bundle efetivamente carregado | Pasta de origem |
-| --- | --- | --- |
-| `machine` | `svga_s3` | `svga_s3` |
-| `memsize` | 32 | 32 |
-| `core` | `dynamic` | `dynamic` |
-| `cputype` | `auto` | `auto` |
-| `cycles` | `max` | `fixed 20000` |
-| `cycleup` / `cycledown` | 1000 | 1000 |
-| `frameskip` | 0 | 0 |
-| `aspect` | true | true |
-| `scaler` | `hq3x` | `normal2x` |
-| Mixer | 44100 Hz, blocksize 1024, prebuffer 25 | Igual |
-| Música | Sound Blaster FM (`sbfm.adv`) | Igual |
+O diretório `arena-bundle/` mantém os arquivos de preparação. Editar sua configuração não altera o pacote em execução. Para atualizar o jogo ou a emulação, é necessário reconstruir o bundle com `ARENA/` e `.jsdos/` na raiz do ZIP, preservando os arquivos necessários e validando o resultado antes da substituição.
 
-As duas configurações diferem somente nos parâmetros `cycles` e `scaler` quando comparadas por linhas. A configuração externa não é aplicada automaticamente: o `app.js` carrega `private-game/arena.jsdos`. É necessário reconstruir o ZIP preservando `.jsdos/dosbox.conf`, `.jsdos/mapper.txt` e `ARENA/`, e validar antes de substituir o bundle. Não foi realizada essa operação na Etapa 08.
+## Isolamento e cache
 
-## Jogo e mods
+O Service Worker aplica `Cross-Origin-Opener-Policy: same-origin` e `Cross-Origin-Embedder-Policy: require-corp` a requisições elegíveis da mesma origem e do mesmo escopo. Os arquivos da aplicação são revalidados; o runtime versionado utiliza o cache HTTP normal. O Service Worker não exclui o IndexedDB.
 
-O bundle contém 375 arquivos em `ARENA/`, todos idênticos à pasta de origem no ZIP auditado. A base foi reinstalada a partir de uma cópia limpa enviada pelo mantenedor; ReFonted e Sound Patch foram adicionados posteriormente. Os arquivos `.DAT` de fontes e `.VOC` de áudio são as modificações conhecidas. A identidade byte a byte com os servidores da Steam não foi verificada de forma independente.
+## Manutenção e testes
 
-## Manutenção
+| Comando ou arquivo | Finalidade |
+| --- | --- |
+| `py scripts/setup_runtime.py` | Instalar o runtime nas versões fixadas; requer npm |
+| `py scripts/clean_arena.py` | Simular a limpeza do bundle; `--apply` aplica a operação |
+| `py scripts/validate_distribution.py` | Validar os arquivos necessários à distribuição |
+| `node --test tests/*.test.mjs` | Executar os testes JavaScript |
+| `tests/test_saves.py` | Testes de integração com Playwright e player simulado |
 
-- `py scripts/setup_runtime.py`: prepara os pacotes locais fixados; exige npm.
-- `py scripts/clean_arena.py`: limpeza do pacote inicial; simule antes de aplicar. Não execute sobre partidas do usuário sem backup.
-- `py scripts/validate_distribution.py`: valida arquivos no projeto, sem publicar.
-- `node --test tests/*.test.mjs`: testes de módulos JS.
-- `tests/test_saves.py`: integração com Playwright e player simulado.
+Mantenha backups antes de substituir o bundle ou executar scripts de limpeza. Testes com player simulado não substituem a validação do jogo em um navegador real.
 
-O Service Worker não apaga IndexedDB, revalida a aplicação e o bundle e permite cache HTTP normal do runtime versionado. Evite atualizar durante uma sessão de jogo. Toda alteração funcional deve ser revisada pelo mantenedor; alterações de interface devem ter preview.
+## Referências técnicas
+
+- [js-dos — Player API](https://js-dos.com/player-api.html)
+- [DOSBox-X](https://github.com/joncampbell123/dosbox-x)
+- [IndexedDB — MDN](https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API)
+- [Service Worker — MDN](https://developer.mozilla.org/en-US/docs/Web/API/Service_Worker_API)

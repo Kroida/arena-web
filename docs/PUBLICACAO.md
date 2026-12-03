@@ -1,55 +1,46 @@
-# Validação e preparação da publicação — Arena Web
+# Validação e publicação
 
-## Estado da release
+## Requisitos de hospedagem
 
-Fase 05, Etapa 08 (CLD-037). Documentação preparada; deploy e validação da release pertencem às Etapas 09 e 10. Não há publicação executada neste checkpoint.
+A aplicação utiliza arquivos estáticos, sem servidor de aplicação. Pode ser hospedada em um serviço compatível com HTTPS, JavaScript, WebAssembly e Service Worker, como GitHub Pages.
 
-## Validação técnica registrada
+Os caminhos relativos devem ser preservados. O bundle, o runtime e os manuais precisam estar acessíveis nas URLs referenciadas pela aplicação, quando sua distribuição estiver autorizada.
 
-Base: `arena_web(6).zip`, auditado em 03/12/2026.
+## Preparar a distribuição
 
-| Verificação | Resultado |
-| --- | --- |
-| Testes unitários Node.js | 34 aprovados, 0 falhas |
-| Validador de distribuição | 54 arquivos validados |
-| Integridade ZIP do bundle | Aprovada |
-| Arquivos ARENA/ correspondentes à origem | 375/375, conteúdo idêntico |
-| Configuração interna versus origem | Divergência em ciclos e scaler |
-| Bundle executável | Aproximadamente 26,24 MiB |
+Confirme que os arquivos da aplicação, o runtime versionado e o bundle correspondem à configuração que será disponibilizada. Verifique os direitos e as condições de distribuição dos recursos de terceiros, incluindo jogo, mods, manuais, imagens e runtime. Preserve os avisos de licença aplicáveis.
 
-A aprovação do validador não equivale à aprovação de licenças, ausência de dados pessoais em todo o histórico ou teste real de execução. Os resultados acima são desta auditoria; não houve novo teste real de navegador. O teste contínuo de 15 minutos e os benchmarks comparativos não possuem resultados quantitativos registrados aqui.
+Não inclua backups pessoais, arquivos temporários, dados privados ou identificadores de usuários. Revise também o histórico de versionamento antes de tornar um repositório público; excluir um arquivo do diretório de trabalho não o remove de commits anteriores.
 
-## Checklist antes do deploy
+## Validação técnica
 
-- [ ] Confirmar a configuração definitiva de CPU e scaler, sincronizar a origem com o bundle executável e testar o jogo.
-- [ ] Validar Chrome e Firefox, Canvas 2D e WebGL, em janela e tela cheia; registrar resultados reais.
-- [ ] Validar música, efeitos sonoros, controles, F9, manuais e avisos.
-- [ ] Validar persistência, exclusão, importação e exportação, incluindo compatibilidade de backups antigos.
-- [ ] Confirmar autorização de redistribuição do jogo, manuais, capa e mods; revisar condições e avisos do runtime. ReFonted possui restrições de redistribuição identificadas anteriormente.
-- [ ] Tratar os dados pessoais nos commits antigos antes de tornar o repositório público. O `.gitignore` não limpa o histórico. A estratégia para um único repositório deve ser aprovada pelo mantenedor antes de operações destrutivas.
-- [ ] Revisar o `.gitignore`: `private-game/` e `arena-bundle/` estão ignorados. Incluir apenas o bundle limpo autorizado, sem publicar os arquivos de preparação ou backups pessoais.
-- [ ] Definir, se desejado, licença para o código próprio e preservar avisos de terceiros. Não aplicar licença do projeto aos arquivos do jogo ou dos mods.
-- [ ] Validar todos os caminhos relativos no subdiretório de hospedagem e repetir os testes na origem publicada.
-- [ ] Definir release e registrar limitações conhecidas.
+Execute os comandos na raiz do projeto:
 
-## Privacidade
+```powershell
+node --test tests/*.test.mjs
+py scripts/validate_distribution.py
+```
 
-Os saves ficam no navegador, sem sincronização com servidor próprio. O navegador pode excluir dados sob pressão de armazenamento, salvo proteções aplicáveis; exclusão manual também pode apagar o progresso. A publicação está planejada para GitHub Pages, que é um serviço externo de hospedagem. Não prometa ausência de coleta pelo provedor sem revisar suas políticas.
+O validador verifica a presença dos arquivos necessários, os hashes do runtime, a integridade do bundle, o índice inicial vazio de saves e o tamanho individual dos arquivos. Ele não publica a aplicação nem verifica autorizações legais.
 
-## Limitações conhecidas
+Além dos testes automatizados, valide o funcionamento real em Chrome e Firefox, com os renderizadores disponíveis, em janela e tela cheia. Verifique inicialização, controles, áudio, salvamentos, backups, exclusão de partidas, manuais e mensagens de erro.
 
-- Quick Save e Quick Load não possuem persistência garantida entre sessões.
-- Esc e captura de mouse obedecem às restrições do navegador.
-- A retenção persistente pode ser negada; manter backups.
-- A compatibilidade de backups entre diferentes bundles não está garantida.
-- O congelamento em saves deixou de ocorrer após reimportação relatada pelo mantenedor; a causa raiz não foi confirmada.
-- A experiência sonora FM difere da General MIDI; qualidade e estabilidade devem ser avaliadas.
+## Hospedagem no GitHub Pages
 
-## Referências técnicas
+Após verificar os requisitos de distribuição, configure o GitHub Pages para servir o diretório que contém `index.html`, mantendo os caminhos de `assets/`, `vendor/`, `private-game/` e `docs/arena/`. O arquivo `.nojekyll` permite servir a aplicação estática sem processamento pelo Jekyll.
 
-- [js-dos — Player API](https://js-dos.com/player-api.html)
-- [DOSBox-X](https://github.com/joncampbell123/dosbox-x)
-- [GitHub Pages — documentação](https://docs.github.com/pages)
+Consulte as instruções oficiais de [configuração de uma fonte de publicação](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site).
+
+Após a publicação, abra o endereço HTTPS, verifique o diagnóstico do emulador e repita os testes funcionais na origem publicada. Os dados de salvamento de um ambiente local não são compartilhados automaticamente com o site hospedado.
+
+## Privacidade e limitações
+
+O progresso é armazenado no navegador e não é sincronizado com um servidor próprio. O navegador pode excluir dados locais conforme suas políticas de armazenamento; os backups permitem recuperação manual.
+
+A persistência dos estados rápidos entre sessões não é garantida. A captura do mouse e a tela cheia dependem das regras do navegador. Backups de versões diferentes do jogo podem ser incompatíveis.
+
+## Referências
+
+- [GitHub Pages](https://docs.github.com/pages)
 - [GitHub — remoção de dados sensíveis](https://docs.github.com/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository)
-- [IndexedDB — MDN](https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API)
 - [StorageManager.persist() — MDN](https://developer.mozilla.org/en-US/docs/Web/API/StorageManager/persist)
