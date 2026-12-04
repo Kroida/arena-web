@@ -1,0 +1,53 @@
+name: Arena Web - GitHub Pages
+
+on:
+  workflow_dispatch:
+    inputs:
+      distribution_authorized:
+        description: 'Confirmo a autorização de distribuição de todos os recursos e o cumprimento das licenças.'
+        type: boolean
+        default: false
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: ${{ github.ref == 'refs/heads/main' && inputs.distribution_authorized }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Testes JavaScript
+        run: node --test tests/*.test.mjs
+      - name: Testes de sincronização
+        run: python3 -m unittest discover -s tests -p test_sync_dosbox_config.py -v
+      - name: Preparar arquivos estáticos
+        run: python3 scripts/prepare_pages.py "${{ runner.temp }}/arena-pages"
+      - name: Configurar Pages
+        uses: actions/configure-pages@v5
+      - name: Enviar artefato Pages
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: ${{ runner.temp }}/arena-pages
+          include-hidden-files: true
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publicar
+        id: deployment
+        uses: actions/deploy-pages@v4
