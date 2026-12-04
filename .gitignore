@@ -6,8 +6,9 @@ node_modules/
 .env.*
 !.env.example
 
-# Arquivos pessoais do jogo
-private-game/
+# Arquivos privados do jogo, exceto o bundle de distribuicao
+/private-game/*
+!/private-game/arena.jsdos
 
 # Backups locais
 local-backups/

@@ -66,13 +66,14 @@ O primeiro comando executa os testes JavaScript; o segundo verifica a integridad
 - [Quick Reference Card](docs/arena/Quick%20Reference%20Card.pdf)
 - [Arena Codex Scientia](docs/arena/Arena%20Codex%20Scientia.pdf)
 
-## Créditos e direitos autorais
+## Créditos
 
-Arena Web é um projeto independente, sem vínculo oficial com a Bethesda ou a ZeniMax. The Elder Scrolls: Arena e seus materiais pertencem aos respectivos titulares de direitos.
-
-- [The Elder Scrolls: Arena — Bethesda](https://elderscrolls.bethesda.net/en-US/arena)
-- [js-dos](https://github.com/caiiiycuk/js-dos) e [DOSBox-X](https://github.com/joncampbell123/dosbox-x)
+- [The Elder Scrolls: Arena](https://elderscrolls.bethesda.net/en-US/arena) — Bethesda Softworks.
+- [js-dos](https://github.com/caiiiycuk/js-dos) e [emulators](https://www.npmjs.com/package/emulators/v/8.5.3) — caiiiycuk e colaboradores.
+- [DOSBox-X](https://github.com/joncampbell123/dosbox-x) — equipe de desenvolvimento do DOSBox-X.
 - [TES Arena ReFonted](https://www.nexusmods.com/tesarena/mods/5) — ArtInPinkerton: fontes.
 - [Sound Patch](https://www.nexusmods.com/tesarena/mods/15) — Corsafire1: efeitos sonoros.
 
-Os recursos de terceiros estão sujeitos às suas próprias licenças e condições de uso. A disponibilidade gratuita do jogo não implica autorização automática para redistribuição.
+Arena Web é um projeto independente, sem vínculo oficial com a Bethesda ou a ZeniMax. The Elder Scrolls: Arena e seus materiais pertencem aos respectivos titulares de direitos.
+
+[Licença do runtime emulators (GPL-2.0)](vendor/js-dos-8.5.4/notices/emulators-LICENSE).
